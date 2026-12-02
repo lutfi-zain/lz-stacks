@@ -11,44 +11,43 @@ Agent skill and standalone Python 3 CLI for **Kibana / Elastic APM** forensic in
 
 ## Environment Setup
 
-Load your shell credentials before running:
+Provide credentials via your shell environment (`~/.bashrc`, `~/.zshrc`, `direnv`, CI secrets), a `.env` file, or `--env-file <path>`:
 
 ```bash
-source ~/.shell_env
+export KIBANA_URL="https://kibana.example.com"
+export KIBANA_USERNAME="<username>"
+export KIBANA_PASSWORD="<password>"
+export KIBANA_SSL_VERIFY="true"   # set "false" for internal/self-signed certs
 ```
 
-Required variables:
-- `KIBANA_URL` (e.g., `https://nyx-kibana.siloamhospitals.com`)
-- `KIBANA_USERNAME`
-- `KIBANA_PASSWORD`
-- `KIBANA_SSL_VERIFY` (`false` for internal/self-signed certs; default `true`)
+*(If unset in your shell, `apm_cli.py` automatically checks `.env` in the current directory and `~/.shell_env`, or you can pass `--env-file /path/to/env`.)*
 
 ## Quick Start Examples
 
 ```bash
 # 1. Verify credentials & Kibana connectivity
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py health
+python3 ./scripts/apm_cli.py health
 
 # 2. Discover active services & environments
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py services --last 1h
+python3 ./scripts/apm_cli.py services --last 1h
 
 # 3. Find traces by env, WIB date range, request body, and URL
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py search \
+python3 ./scripts/apm_cli.py search \
   --env preproduction \
   --from "2026-11-17T15:50:00+07:00" --to "2026-11-17T16:10:00+07:00" \
   --body "FDR462611170003" --url "/midtrans"
 
 # 4. Trace end-to-end (hulu -> hilir) with payloads, SQL, logs, and Mermaid diagram
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py trace <TRACE_ID> \
+python3 ./scripts/apm_cli.py trace <TRACE_ID> \
   --around "2026-11-17T15:54:34+07:00" --window 10m \
   --with-bodies --with-sql --with-logs --mermaid
 
 # 5. Analyze endpoint latency & error rates
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py events \
+python3 ./scripts/apm_cli.py events \
   --mode endpoints --env production --service "kairos-pay-*" --last 2h
 
 # 6. Cluster errors & exceptions
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py events \
+python3 ./scripts/apm_cli.py events \
   --mode errors --env production --last 1h
 ```
 

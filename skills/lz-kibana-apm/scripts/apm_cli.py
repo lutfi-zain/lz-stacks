@@ -6,9 +6,9 @@ Zero-dependency Python 3 CLI for investigating Elastic APM via Kibana Console Pr
 (ES|QL `_query` and Elasticsearch Query DSL `_search`).
 
 Security:
-  Reads credentials exclusively from environment variables:
+  Reads credentials exclusively from environment variables (or optional .env / --env-file):
     KIBANA_URL, KIBANA_USERNAME, KIBANA_PASSWORD, KIBANA_SSL_VERIFY
-  Run `source ~/.shell_env` before executing. Never prints passwords or Auth headers.
+  Never prints passwords or Auth headers.
 
 Workflows:
   1. trace    — End-to-end distributed trace reconstruction (hulu -> hilir)
@@ -39,7 +39,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 WIB_TZ = timezone(timedelta(hours=7))
 DEFAULT_TIMEOUT = 28
-DEFAULT_ENV_FILE = os.path.expanduser("~/.shell_env")
+DEFAULT_ENV_FILES = (".env", os.path.expanduser("~/.shell_env"))
 
 # Safe, verified core fields for traces-apm* ES|QL KEEP (avoids 30s timeout and unmapped error.* 0-row trap)
 SAFE_TRACE_KEEP = [
@@ -111,18 +111,24 @@ def parse_shell_env_file(path: str) -> Dict[str, str]:
     return values
 
 
-def load_kibana_config(env_file: Optional[str] = DEFAULT_ENV_FILE) -> Dict[str, Any]:
-    """Load KIBANA_* config from os.environ, optionally falling back to ~/.shell_env."""
+def load_kibana_config(env_file: Optional[str] = None) -> Dict[str, Any]:
+    """Load KIBANA_* config from os.environ, optionally falling back to --env-file, .env, or ~/.shell_env."""
     keys = ("KIBANA_URL", "KIBANA_USERNAME", "KIBANA_PASSWORD", "KIBANA_SSL_VERIFY")
     cfg = {k: os.environ.get(k, "") for k in keys}
     missing = [k for k in ("KIBANA_URL", "KIBANA_USERNAME", "KIBANA_PASSWORD") if not cfg[k]]
     loaded_from_file = False
-    if missing and env_file:
-        file_vals = parse_shell_env_file(env_file)
-        for k in keys:
-            if not cfg[k] and file_vals.get(k):
-                cfg[k] = file_vals[k]
-                loaded_from_file = True
+    candidates = (env_file,) if env_file else DEFAULT_ENV_FILES
+    if missing:
+        for candidate in candidates:
+            file_vals = parse_shell_env_file(candidate)
+            if not file_vals:
+                continue
+            for k in keys:
+                if not cfg[k] and file_vals.get(k):
+                    cfg[k] = file_vals[k]
+                    loaded_from_file = True
+            if all(cfg[k] for k in ("KIBANA_URL", "KIBANA_USERNAME", "KIBANA_PASSWORD")):
+                break
 
     ssl_raw = (cfg.get("KIBANA_SSL_VERIFY") or "true").strip().lower()
     ssl_verify = ssl_raw not in ("false", "0", "no", "off")
@@ -405,7 +411,7 @@ class KibanaClient:
         if missing:
             raise RuntimeError(
                 f"Missing required environment variable(s): {', '.join(missing)}. "
-                "Run `source ~/.shell_env` first."
+                "Export them in your shell, add them to .env, or pass --env-file <path>."
             )
 
         token = base64.b64encode(f"{self.username}:{self.password}".encode("utf-8")).decode("ascii")
@@ -438,7 +444,7 @@ class KibanaClient:
             body = e.read().decode("utf-8", errors="replace")
             hint = ""
             if e.code == 401:
-                hint = " (Authentication failed — check KIBANA_USERNAME/KIBANA_PASSWORD in ~/.shell_env)"
+                hint = " (Authentication failed — check KIBANA_USERNAME/KIBANA_PASSWORD)"
             elif e.code == 403:
                 hint = " (Forbidden — user lacks read permission for this index/API)"
             elif e.code == 504:
@@ -1649,7 +1655,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="apm_cli.py",
         description="Kibana Elastic APM Forensic Investigation CLI (uses KIBANA_URL/USERNAME/PASSWORD/SSL_VERIFY).",
     )
-    parser.add_argument("--env-file", default=DEFAULT_ENV_FILE, help="Fallback env file if KIBANA_* vars are unset (default: ~/.shell_env)")
+    parser.add_argument("--env-file", default=None, help="Fallback env file if KIBANA_* vars are unset (auto-checks .env and ~/.shell_env by default)")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, help=f"HTTP timeout in seconds (default: {DEFAULT_TIMEOUT})")
     parser.add_argument("--show-query", action="store_true", help="Print generated ES|QL / DSL queries to stderr")
 

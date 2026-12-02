@@ -40,10 +40,13 @@ Structured forensic investigation workflow and CLI for **Kibana / Elastic APM** 
 
 ### Required Environment Variables
 
-Always load the user's shell environment first before running any CLI command:
+Provide credentials via standard shell environment variables (`export` in `~/.bashrc`, `~/.zshrc`, `direnv`, CI secrets), a local `.env` file, or `--env-file <path>` (the CLI automatically checks `os.environ` first, then `.env` and `~/.shell_env` if present):
 
 ```bash
-source ~/.shell_env
+export KIBANA_URL="https://kibana.example.com"
+export KIBANA_USERNAME="<username>"
+export KIBANA_PASSWORD="<password>"
+export KIBANA_SSL_VERIFY="true"   # optional; set "false" for internal/self-signed certs
 ```
 
 | Variable | Required | Description |
@@ -77,14 +80,14 @@ Deliver every investigation concisely with verifiable evidence:
 
 ## Process
 
-Use the bundled zero-dependency CLI at `./scripts/apm_cli.py` (or `~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py` when installed globally). Always prefix shell invocations with `source ~/.shell_env &&`.
+Use the bundled zero-dependency CLI at `./scripts/apm_cli.py` (or `~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py` when installed globally). Pass `--env-file <path>` if your credentials live in a custom env file instead of your active shell environment or `.env`.
 
 Before crafting custom ES|QL/DSL queries, load `./references/apm-schema-and-gotchas.md` and `./references/esql-and-dsl-cookbook.md` as needed.
 
-### Step 1 — Load Environment & Verify Connectivity
+### Step 1 — Verify Connectivity & Credentials
 
 ```bash
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py health
+python3 ./scripts/apm_cli.py health
 ```
 
 - Verifies `KIBANA_URL`, `KIBANA_USERNAME`, `KIBANA_PASSWORD`, `KIBANA_SSL_VERIFY` are set without printing secrets.
@@ -99,25 +102,25 @@ Narrow the time window first (start with ±15–30 minutes around the incident; 
 
 ```bash
 # Discover services & environments active in window
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py services \
+python3 ./scripts/apm_cli.py services \
   --env production --last 1h
 
 # Search by env + date range + http.request.body.original + url path
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py search \
+python3 ./scripts/apm_cli.py search \
   --env preproduction \
   --from "2026-11-17T15:50:00+07:00" --to "2026-11-17T16:10:00+07:00" \
   --body "FDR462611170003" \
   --url "/midtrans"
 
 # Search by outbound external target (use --span because url.full/url.domain are often NULL on external spans)
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py search \
+python3 ./scripts/apm_cli.py search \
   --env production \
   --around "2026-11-10T09:40:00+07:00" --window 15m \
   --service "his-payment-service" \
   --span "*midtrans*"
 
 # Search by SQL statement, status code, or slow duration
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py search \
+python3 ./scripts/apm_cli.py search \
   --env production --last 2h \
   --sql "Admission" --status ">=500" --min-ms 5000
 ```
@@ -131,15 +134,15 @@ Once you have a `trace.id` (from user input, APM URL, or Workflow A), reconstruc
 
 ```bash
 # Full hulu-ke-hilir call tree + error masking detection + correlated logs/errors
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py trace <TRACE_ID> \
+python3 ./scripts/apm_cli.py trace <TRACE_ID> \
   --around "2026-11-17T15:54:34+07:00" --window 10m \
   --with-bodies --with-sql --with-logs --mermaid
 
 # If you don't know the timestamp yet (auto-discovers window via DSL term lookup)
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py trace <TRACE_ID> --with-logs
+python3 ./scripts/apm_cli.py trace <TRACE_ID> --with-logs
 
 # Deep inspection of full raw fields (headers, labels.response_body, container.id, service.version) for one service
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py trace <TRACE_ID> \
+python3 ./scripts/apm_cli.py trace <TRACE_ID> \
   --around "2026-11-17T15:54:34+07:00" --window 5m \
   --full-service "kairos-pay-digital-payment"
 ```
@@ -154,28 +157,28 @@ What `trace` performs automatically:
 
 ```bash
 # 1. Event type & outcome overview (transaction / span / error breakdown)
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py events \
+python3 ./scripts/apm_cli.py events \
   --mode summary --env production --service "kairos-pay-*" --last 1h
 
 # 2. Endpoint latency percentiles (p50/p95/p99/max) & HTTP status breakdown
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py events \
+python3 ./scripts/apm_cli.py events \
   --mode endpoints --env preproduction --service "kairos-pay-wrapper-hope" \
   --from "2026-11-16T07:00:00+07:00" --to "2026-11-16T13:00:00+07:00"
 
 # 3. Error & exception clustering (queries logs-apm* errors + failed transactions)
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py events \
+python3 ./scripts/apm_cli.py events \
   --mode errors --env production --service "his-payment-service" --last 2h
 
 # 4. Time-bucketed spike / anomaly timeline
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py events \
+python3 ./scripts/apm_cli.py events \
   --mode timeline --interval 5m --env production --service "kairos-be-admission-service" --last 3h
 
 # 5. Slowest transactions & spans (DB queries / outbound HTTP bottlenecks)
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py events \
+python3 ./scripts/apm_cli.py events \
   --mode slow --min-ms 5000 --env preproduction --service "kairos-pay-wrapper-hope" --last 6h
 
 # 6. APM application logs search
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py events \
+python3 ./scripts/apm_cli.py events \
   --mode logs --env production --service "msm-be-ps-subscriber" --query "disabled" --last 1h
 ```
 
@@ -185,11 +188,11 @@ When a specialized aggregation or raw `_source` inspection is needed:
 
 ```bash
 # Custom ES|QL via Kibana Console Proxy
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py esql \
+python3 ./scripts/apm_cli.py esql \
   'FROM traces-apm* | WHERE @timestamp >= NOW() - 15 minutes | STATS c = COUNT() BY service.environment | SORT c DESC'
 
 # Custom Query DSL against any index pattern
-source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py dsl \
+python3 ./scripts/apm_cli.py dsl \
   --index "logs-apm*" '{"size": 10, "query": {"term": {"trace.id": "<TRACE_ID>"}}}'
 ```
 
@@ -202,7 +205,7 @@ source ~/.shell_env && python3 ~/.agents/skills/lz-kibana-apm/scripts/apm_cli.py
 
 ## Critical Rules
 
-- **NEVER hardcode, echo, log, or commit credentials:** Always read `KIBANA_URL`, `KIBANA_USERNAME`, `KIBANA_PASSWORD`, `KIBANA_SSL_VERIFY` from environment after `source ~/.shell_env`. Never print `KIBANA_PASSWORD` or raw `Authorization` headers in stdout, stderr, scratch files, or reports.
+- **NEVER hardcode, echo, log, or commit credentials:** Always read `KIBANA_URL`, `KIBANA_USERNAME`, `KIBANA_PASSWORD`, `KIBANA_SSL_VERIFY` from environment variables (shell exports, `.env`, or `--env-file <path>`). Never print `KIBANA_PASSWORD` or raw `Authorization` headers in stdout, stderr, scratch files, or reports.
 - **Read-only by default:** Only execute read/query endpoints (`_query`, `_search`, `_cat/indices`, `_resolve/index`, `_mapping`, `/api/status`). Never mutate Kibana saved objects, index templates, or Elasticsearch documents.
 - **Avoid the 30-second Kibana proxy timeout:** Always bound queries with a tight `@timestamp` range AND project verified columns via `KEEP` on broad scans. Only omit `KEEP` when tightly filtered to a single `trace.id` AND `service.name` (with `LIMIT <= 30`).
 - **Avoid the unmapped `error.*` 0-row trap on `traces-apm*`:** Never include `error.exception.message`, `error.log.message`, `error.id`, or `error.grouping_key` in `KEEP` when querying `traces-apm*` — ES|QL silently drops or returns 0 rows. Query `logs-apm*` (or `logs-apm.error*`) separately for APM error events and stack traces.

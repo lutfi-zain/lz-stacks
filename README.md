@@ -24,6 +24,9 @@ npx skills add lutfi-zain/lz-stacks
 Or a single skill:
 
 ```bash
+npx skills add lutfi-zain/lz-stacks --skill lz-kibana-apm
+npx skills add lutfi-zain/lz-stacks --skill lz-jira-story-subtask
+npx skills add lutfi-zain/lz-stacks --skill lz-itts-lms
 npx skills add lutfi-zain/lz-stacks --skill lz-change-impact-analysis
 npx skills add lutfi-zain/lz-stacks --skill lz-deployment-checklist-preparation
 npx skills add lutfi-zain/lz-stacks --skill lz-tech-doc-architect
@@ -43,7 +46,6 @@ npx skills add lutfi-zain/lz-stacks --skill lz-create-youtube-abstracts
 npx skills add lutfi-zain/lz-stacks --skill lz-kairos-debugger
 npx skills add lutfi-zain/lz-stacks --skill lz-pr-review
 npx skills add lutfi-zain/lz-stacks --skill lz-technical-indicator-architect
-npx skills add lutfi-zain/lz-stacks --skill lz-itts-lms
 ```
 
 ---
@@ -58,6 +60,9 @@ npx skills add lutfi-zain/lz-stacks --skill lz-itts-lms
 
 | Skill | Description | Command |
 | :--- | :--- | :--- |
+| [**lz-kibana-apm**](./skills/lz-kibana-apm/README.md) | Kibana and Elastic APM forensic investigation skill & zero-dependency CLI (`_query` ES|QL & `_search` DSL) — supports end-to-end distributed tracing ("hulu ke hilir"), multi-criteria trace search, and APM event/error/latency analysis. | `/skill:lz-kibana-apm` |
+| [**lz-jira-story-subtask**](./skills/lz-jira-story-subtask/README.md) | Structured Jira Story and Subtask Development creator for Siloam Kairos (`KAIR`) via `mcp-atlassian` — supports new Story + breakdown (Mode A) and attaching subtasks to existing Stories (Mode B) with bracket hygiene and verified custom fields. | `/skill:lz-jira-story-subtask` |
+| [**lz-itts-lms**](./skills/lz-itts-lms/README.md) | Zero-overhead automation, monitoring, and query CLI for ITTS Civitas LMS (`lms.itts.ac.id`) via the backend Kong REST API — tracks classes, assignments, CBT exams, attendance, materials, and grades. | `/skill:lz-itts-lms` |
 | [**lz-change-impact-analysis**](./skills/lz-change-impact-analysis/README.md) | Proactive blast radius assessment for enterprise microservice changes — traces impact across 8 layers (DB → BE → API → FE → middleware → cache → webhooks → cross-service) with role-specific playbooks and research-backed methodology. | `/skill:lz-change-impact-analysis` |
 | [**lz-deployment-checklist-preparation**](./skills/lz-deployment-checklist-preparation/README.md) | Automated production deployment preparation and checklist scaffolder for Jira — standardizes deployment story titles, generates rich-text checklists with 1-col inline smart cards and PR matrices, and scaffolds per-assignee preparation tickets. | `/skill:lz-deployment-checklist-preparation` |
 | [**lz-tech-doc-architect**](./skills/lz-tech-doc-architect/README.md) | Enterprise-grade Technical Writer skill for generating System Architecture, Component Design (FE/BE), Event-Driven flows, and API Endpoint docs with Mermaid and configurable depth. | `/skill:lz-tech-doc-architect` |
@@ -77,7 +82,6 @@ npx skills add lutfi-zain/lz-stacks --skill lz-itts-lms
 | [**lz-daily-reflect**](./skills/lz-daily-reflect/SKILL.md) | Smart daily work reflections with project context. | `/skill:lz-daily-reflect` |
 | [**lz-create-agentsmd**](./skills/lz-create-agentsmd/README.md) | Interactive AGENTS.md generator for pi. | `/skill:lz-create-agentsmd` |
 | [**lz-create-youtube-abstracts**](./skills/lz-create-youtube-abstracts/SKILL.md) | Create academic abstract/summary from YouTube video transcripts in Bahasa Indonesia. Includes auto-fetch, overlap merge, and humanization. | `/skill:lz-create-youtube-abstracts` |
-| [**lz-itts-lms**](./skills/lz-itts-lms/README.md) | Zero-overhead automation, course tracking, assignment deadline alerts, CBT exam query, and attendance monitoring for ITTS Civitas LMS. | `/skill:lz-itts-lms` |
 
 ---
 
@@ -94,6 +98,9 @@ npx skills add lutfi-zain/lz-stacks
 ### 2. Specific Skill Installation
 
 ```bash
+npx skills add lutfi-zain/lz-stacks --skill lz-kibana-apm
+npx skills add lutfi-zain/lz-stacks --skill lz-jira-story-subtask
+npx skills add lutfi-zain/lz-stacks --skill lz-itts-lms
 npx skills add lutfi-zain/lz-stacks --skill lz-change-impact-analysis
 npx skills add lutfi-zain/lz-stacks --skill lz-deployment-checklist-preparation
 npx skills add lutfi-zain/lz-stacks --skill lz-tech-doc-architect

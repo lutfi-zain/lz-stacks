@@ -34,7 +34,7 @@ Use this skill when **any** of the following is true:
 
 ---
 
-## Inputs & Security
+## Inputs
 
 - **Session File**: Cached in `~/.local/state/itts-lms/session.json` (outside git repository).
 - **Credentials**: Provided via `--username` / `--password` arguments or environment variables:
@@ -47,21 +47,35 @@ Use this skill when **any** of the following is true:
 
 ---
 
-## Core Workflows & Commands
+## Output Structure
 
-All operations are executed via the CLI script:
-`python3 skills/lz-itts-lms/scripts/lms.py <subcommand>`
+Present results concisely in structured Markdown:
+1. **Academic Context**: Active semester (`periode`), student status, and timestamp.
+2. **Primary Data View**:
+   - **Dashboard / Tasks / Exams**: Urgency-sorted table with course name, title, deadline/countdown, and submission status.
+   - **Classes / Meetings / Materials**: Structured list with course code, SKS, lecturer, schedule/room, or pre-signed S3 download links.
+   - **Attendance / Grades**: Per-course summary table showing presence percentage (`is_hadir`) or scoring component breakdown.
+3. **Actionable Alerts**: Highlight any quiz/assignment due within 24 hours or attendance below minimum threshold.
+
+---
+
+## Process
+
+1. **Verify Authentication**: Ensure `ITTS_LMS_USERNAME`/`ITTS_LMS_PASSWORD` or an active cached session token exists (auto-refreshes every 18h).
+2. **Execute Read-Only Query**: Run the appropriate subcommand via `./scripts/lms.py`:
 
 | Subcommand | Description | Example Command |
 |---|---|---|
-| `dashboard` | Executive overview of enrolled courses, active quizzes, and alerts | `python3 scripts/lms.py dashboard` |
-| `classes` | List registered courses, SKS, lecturers, schedule, and room | `python3 scripts/lms.py classes` |
-| `exams` | List active, scheduled, or finished quizzes & exams with countdown | `python3 scripts/lms.py exams [--status berlangsung]` |
-| `tasks` | Scan pending assignments across all classes and check deadlines | `python3 scripts/lms.py tasks` |
-| `attendance`| Calculate attendance percentage and per-session status | `python3 scripts/lms.py attendance [--class-id <ID>]` |
-| `meetings` | List all 16 meeting sessions and activity counts for a course | `python3 scripts/lms.py meetings <CLASS_ID>` |
-| `materials`| List learning modules and pre-signed S3 download links | `python3 scripts/lms.py materials <CLASS_ID>` |
-| `grades` | Retrieve gradebook and scoring component breakdown | `python3 scripts/lms.py grades` |
+| `dashboard` | Executive overview of enrolled courses, active quizzes, and alerts | `python3 ./scripts/lms.py dashboard` |
+| `classes` | List registered courses, SKS, lecturers, schedule, and room | `python3 ./scripts/lms.py classes` |
+| `exams` | List active, scheduled, or finished quizzes & exams with countdown | `python3 ./scripts/lms.py exams [--status berlangsung]` |
+| `tasks` | Scan pending assignments across all classes and check deadlines | `python3 ./scripts/lms.py tasks` |
+| `attendance`| Calculate attendance percentage and per-session status | `python3 ./scripts/lms.py attendance [--class-id <ID>]` |
+| `meetings` | List all 16 meeting sessions and activity counts for a course | `python3 ./scripts/lms.py meetings <CLASS_ID>` |
+| `materials`| List learning modules and pre-signed S3 download links | `python3 ./scripts/lms.py materials <CLASS_ID>` |
+| `grades` | Retrieve gradebook and scoring component breakdown | `python3 ./scripts/lms.py grades` |
+
+3. **Format & Confirm**: Present the structured output. If any mutation (e.g., submitting an assignment or CBT answer) is requested, stop and ask for explicit user confirmation first.
 
 ---
 

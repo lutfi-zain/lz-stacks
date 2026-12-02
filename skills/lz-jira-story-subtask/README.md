@@ -1,30 +1,56 @@
-# lz-jira-story-subtask
+<div align="center">
 
-Agent skill for creating structured Jira **Story** and **Subtask Development** tickets in Siloam Hospitals Kairos (`KAIR`) via `mcp-atlassian`, grounded in live `KAIR` Jira conventions.
+# 📋 lz-jira-story-subtask
 
-## Capabilities
+**Structured Jira Story and Subtask Development creator for Siloam Kairos (`KAIR`) via `mcp-atlassian`**
 
-- **Mode A — Story + Subtask Breakdown:** Creates a new `Story` (`10003`) linked to an Epic (default `KAIR-304` *BAU & Improvement*) and scaffolds 1..N child `Subtask Development` (`10013`) tickets across layers (`BE`, `FE`, `DB`, `Fullstack`, `QA`, `Infra`).
-- **Mode B — Subtask Under Existing Story:** Fetches an existing Story via `jira_get_issue`, inspects its context and sibling subtask naming conventions, and creates 1..N child `Subtask Development` (or other valid `KAIR` subtask type) tickets linked to that Story.
-- **Interactive Clarification Gate:** Prompts concisely for missing required details (mode, scope/layer/repo, assignee, dates, mandays, Task Category, Tribe) without guessing.
-- **Strict KAIR Standards:** Enforces adjacent `[A][B]` bracket naming, resolves every assignee via `jira_search_assignable_users` / `jira_get_user_profile`, populates mandatory workflow custom fields (`customfield_10136`, `10015`, `10203`, `10201`, `10279`), and outputs Jira links plus Excel `=HYPERLINK(...)` formulas.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Spec: Agent Skills v1](https://img.shields.io/badge/Spec-Agent_Skills_v1-blue)](https://agentskills.io/specification)
+[![Research-Backed](https://img.shields.io/badge/Research-Agile_Work_Breakdown-green)](#the-research)
+
+</div>
+
+---
+
+## What It Does
+
+`lz-jira-story-subtask` standardizes creating general Siloam Kairos (`KAIR`) Jira **Stories** (`10003`) and **Subtask Development** (`10013`) breakdowns via `mcp-atlassian` — enforcing adjacent `[A][B]` bracket naming, verified custom fields, live assignee resolution, and clean Markdown descriptions.
+
+- **Mode A — Story + Subtask Breakdown:** Creates a new `Story` linked to an Epic (default `KAIR-304`) and scaffolds 1..N child `Subtask Development` tickets across layers (`BE`, `FE`, `DB`, `Fullstack`, `QA`, `Infra`).
+- **Mode B — Subtask Under Existing Story:** Fetches an existing Story via `jira_get_issue`, inherits its bracket prefix and sibling conventions, and attaches 1..N new `Subtask Development` tickets.
 
 > **Scope Boundary:** For production deployment release packages (`[Deployment Production][<Date>]` Story + 6-column PR/Release Checklist + Preparation subtasks), use **`lz-deployment-checklist-preparation`** instead.
 
-## Directory Structure
+## How It Works
 
-```text
-lz-jira-story-subtask/
-├── SKILL.md                          # Core skill instructions and workflow
-├── README.md                         # Human-readable overview & usage examples
-├── references/
-│   └── jira-kair-standards.md        # Live-verified KAIR issue types, custom fields, naming rules & MCP payloads
-└── assets/
-    ├── story-template.md             # Markdown template for Story descriptions
-    └── subtask-template.md           # Markdown templates for Subtask Development (Implementation & Analysis variants)
+```mermaid
+flowchart TD
+    A["User Request (/create-story or /create-subtask)"] --> B["Step 1: Detect Mode (Mode A vs Mode B) & Clarification Gate"]
+    B --> C{"All Required Fields Present?"}
+    C -->|"No"| D["Ask Missing Metadata Once (Dates, Mandays, Category, Tribe, Assignee)"]
+    D --> C
+    C -->|"Yes"| E["Step 2: Fetch Parent Context & Resolve Assignees via mcp-atlassian"]
+    E --> F["Step 3: Validate Adjacent [A][B] Brackets & Draft Markdown Descriptions"]
+    F --> G["Step 4: Present Pre-Creation Preview Table"]
+    G --> H["Step 5: Execute jira_create_issue (Story then Subtasks)"]
+    H --> I["Output: Created Tickets Table & Excel =HYPERLINK Formulas"]
 ```
 
-## Quick Start Examples
+## The Research
+
+| Source / Standard | Core Principle Applied | Impact on Skill Design |
+|---|---|---|
+| **Agile Work Breakdown & INVEST Criteria** | Decomposing Stories into layer-specific subtasks improves estimation accuracy and parallel ownership | Enforces `BE`/`FE`/`DB`/`QA` breakdown with mandatory `Mandays Estimation` |
+| **Atlassian Jira Cloud REST & MCP Schema** | Batch creation omits `parent` and `additional_fields` custom field bindings | Mandates sequential `jira_create_issue` with verified custom field IDs |
+| **Release & Audit Traceability (DORA)** | Consistent ticket prefixes and resolved `accountId`s prevent orphan or untraceable work items | Enforces adjacent `[A][B]` bracket hygiene and live assignee lookup |
+
+## Installation
+
+```bash
+npx skills add lutfi-zain/lz-stacks --skill lz-jira-story-subtask
+```
+
+## Usage
 
 ### Mode A — Create a New Story + Subtask Development Breakdown
 
@@ -46,8 +72,21 @@ untuk investigasi timeout callback Nobu QRIS di his-payment-service (BE).
 Assignee: saya, Mandays: 0.5, Category: BAU, Start: 2026-11-24, Finish: 2026-11-24.
 ```
 
-## Trigger Phrases
+## File Structure
 
-- `/create-story`, `/create-subtask`
-- `"create jira story"`, `"create subtask development"`, `"add subtask under story"`, `"break down story into subtasks"`
-- `"buat story jira"`, `"buat subtask development"`, `"tambah subtask ke story"`
+```text
+lz-jira-story-subtask/
+├── SKILL.md                          # Core skill instructions and 6-step workflow
+├── README.md                         # This file
+├── references/
+│   └── jira-kair-standards.md        # Verified KAIR issue types, custom fields, naming rules & MCP payloads
+└── assets/
+    ├── story-template.md             # Markdown template for Story descriptions
+    └── subtask-template.md           # Markdown templates for Subtask Development (Implementation & Analysis)
+```
+
+---
+
+<div align="center">
+Built with 📋 by <a href="https://github.com/lutfi-zain">Lutfi Zain</a>
+</div>

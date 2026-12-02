@@ -1,13 +1,50 @@
-# lz-kibana-apm
+<div align="center">
 
-Agent skill and standalone Python 3 CLI for **Kibana / Elastic APM** forensic investigations using environment credentials (`KIBANA_URL`, `KIBANA_USERNAME`, `KIBANA_PASSWORD`, `KIBANA_SSL_VERIFY`).
+# 🔍 lz-kibana-apm
 
-## Capabilities
+**Kibana and Elastic APM forensic investigation skill and zero-dependency CLI**
 
-1. **Trace dari Hulu ke Hilir (`trace`):** Reconstructs the full distributed trace tree (`parent.id → span.id / transaction.id`) across microservices with microsecond ordering, hop latencies, SQL queries, request/response bodies, correlated `logs-apm*` errors/logs, automatic **error-masking detection** (downstream 4xx/5xx masked as upstream 200), clickable Kibana APM links, and Mermaid sequence/flow diagrams.
-2. **Multi-Criteria Trace Search (`search`):** Discovers `trace.id`s by `service.environment`, UTC/WIB date range (or `--last` / `--around` + `--window`), `http.request.body.original`, `url.path`/`url.full`/`transaction.name`, `span.name`/`destination.address` (outbound calls), `span.db.statement`, HTTP status code, outcome, user, or latency threshold.
-3. **Analisa Events (`events`):** Summarizes and analyzes APM events across 6 modes — `summary`, `endpoints` (p50/p95/p99/max), `errors` (clustered exceptions + failed transactions), `timeline` (time-bucketed spikes), `slow` (slowest transactions & DB/HTTP spans), and `logs` (`logs-apm*`).
-4. **Custom Escape Hatches (`esql`, `dsl`, `services`, `health`):** Direct ES|QL and Query DSL execution via Kibana Console Proxy with built-in safeguards against the 30s timeout and unmapped `error.*` traps.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Spec: Agent Skills v1](https://img.shields.io/badge/Spec-Agent_Skills_v1-blue)](https://agentskills.io/specification)
+[![Python: 3.8+](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
+[![Research-Backed](https://img.shields.io/badge/Research-Distributed_Tracing_%26_ECS-green)](#the-research)
+
+</div>
+
+---
+
+## What It Does
+
+`lz-kibana-apm` investigates **Kibana / Elastic APM** (`traces-apm*`, `logs-apm*`) through Kibana Console Proxy (`_query` ES|QL and `_search` DSL) using standard environment credentials (`KIBANA_URL`, `KIBANA_USERNAME`, `KIBANA_PASSWORD`, `KIBANA_SSL_VERIFY`).
+
+1. **Trace dari Hulu ke Hilir (`trace`):** Reconstructs the full distributed trace DAG (`parent.id → span.id / transaction.id`) across microservices with microsecond ordering, hop latencies, SQL queries, payloads, correlated `logs-apm*` errors/logs, automatic **error-masking detection**, clickable Kibana APM links, and Mermaid diagrams.
+2. **Multi-Criteria Trace Search (`search`):** Discovers `trace.id`s by `service.environment`, UTC/WIB date range, `http.request.body.original`, `url.path`/`url.full`/`transaction.name`, `span.name`/`destination.address`, `span.db.statement`, HTTP status code, outcome, or latency threshold.
+3. **Analisa Events (`events`):** Summarizes APM events across 6 modes — `summary`, `endpoints` (p50/p95/p99/max), `errors`, `timeline`, `slow`, and `logs`.
+4. **Custom Escape Hatches (`esql`, `dsl`, `services`, `health`):** Direct ES|QL and Query DSL execution with built-in safeguards against 30s proxy timeouts and unmapped `error.*` traps.
+
+## How It Works
+
+```mermaid
+flowchart TD
+    A["User Request (/kibana-apm / trace hulu ke hilir / cek apm)"] --> B["Load KIBANA_* Env Vars (Shell Export, .env, or --env-file)"]
+    B --> C["Verify Connectivity (apm_cli.py health)"]
+    C --> D{"Select Investigation Workflow"}
+    D -->|"Workflow A: Cari Trace"| E["Query traces-apm* via ES|QL KEEP Projection"]
+    D -->|"Workflow B: Trace Hulu-Hilir"| F["Fetch Transactions/Spans + logs-apm* Errors & Build Parent-Child DAG"]
+    D -->|"Workflow C: Analisa Events"| G["Aggregate p50/p95/p99, Error Clusters, or Spike Timeline"]
+    E --> H["Correlate Timezones (UTC & WIB) + Flag Error Masking & Uninstrumented Hops"]
+    F --> H
+    G --> H
+    H --> I["Output: Call-Tree Waterfall, Tables, Mermaid Diagram & Kibana Links"]
+```
+
+## The Research
+
+| Source / Standard | Core Principle Applied | Impact on Skill Design |
+|---|---|---|
+| **Sigelman et al. — *Dapper, a Large-Scale Distributed Systems Tracing Infrastructure* (Google, 2010)** | Parent-child span DAG reconstruction reveals critical-path bottlenecks across RPC hops | Powers `trace` waterfall ordering (`parent.id → span.id`) and bottleneck span detection |
+| **Elastic Common Schema (ECS) & APM Data Streams** | Separating `traces-apm*` from `logs-apm*` avoids unmapped `error.*` ES|QL silent empty-row traps | Queries `logs-apm*` separately for stack traces and error events |
+| **SRE Observability Best Practices (Google SRE)** | Downstream failures masked as HTTP 200 upstream cause silent data corruption | Automates **Error Masking Alerts** when child spans/transactions fail under HTTP 200 parents |
 
 ## Environment Setup
 
@@ -22,7 +59,7 @@ export KIBANA_SSL_VERIFY="true"   # set "false" for internal/self-signed certs
 
 *(If unset in your shell, `apm_cli.py` automatically checks `.env` in the current directory and `~/.shell_env`, or you can pass `--env-file /path/to/env`.)*
 
-## Quick Start Examples
+## Quick Start
 
 ```bash
 # 1. Verify credentials & Kibana connectivity
@@ -51,15 +88,27 @@ python3 ./scripts/apm_cli.py events \
   --mode errors --env production --last 1h
 ```
 
-## Directory Structure
+## Installation
+
+```bash
+npx skills add lutfi-zain/lz-stacks --skill lz-kibana-apm
+```
+
+## File Structure
 
 ```text
 lz-kibana-apm/
 ├── SKILL.md                               # Core skill workflow & rules
-├── README.md                              # Human-readable guide & quick start
+├── README.md                              # This file
 ├── scripts/
 │   └── apm_cli.py                         # Zero-dependency Python 3 investigation CLI
 └── references/
     ├── apm-schema-and-gotchas.md          # Data streams, ECS fields, proxy rules & gotchas
     └── esql-and-dsl-cookbook.md           # Copy-paste ES|QL & Query DSL recipes
 ```
+
+---
+
+<div align="center">
+Built with 🔍 by <a href="https://github.com/lutfi-zain">Lutfi Zain</a>
+</div>

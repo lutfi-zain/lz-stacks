@@ -40,7 +40,7 @@ npx skills add lutfi-zain/lz-stacks --skill lz-data-science-core
 npx skills add lutfi-zain/lz-stacks --skill lz-humanizer-pro
 npx skills add lutfi-zain/lz-stacks --skill lz-humanizer
 npx skills add lutfi-zain/lz-stacks --skill lz-session-learn
-npx skills add lutfi-zain/lz-stacks --skill lz-daily-reflect
+npx skills add lutfi-zain/lz-stacks --skill lz-daily-journal
 npx skills add lutfi-zain/lz-stacks --skill lz-create-agentsmd
 npx skills add lutfi-zain/lz-stacks --skill lz-create-youtube-abstracts
 npx skills add lutfi-zain/lz-stacks --skill lz-kairos-debugger
@@ -60,6 +60,7 @@ npx skills add lutfi-zain/lz-stacks --skill lz-technical-indicator-architect
 
 | Skill | Description | Command |
 | :--- | :--- | :--- |
+| [**lz-daily-journal**](./skills/lz-daily-journal/README.md) | OKF v0.2 multi-file daily journal from Orca and native agent session histories, with interactive location/source/period choices and a zero-dependency Python FTS5 + TF-IDF search CLI and browser UI. | `/skill:lz-daily-journal` |
 | [**lz-kibana-apm**](./skills/lz-kibana-apm/README.md) | Kibana and Elastic APM forensic investigation skill & zero-dependency CLI (`_query` ES|QL & `_search` DSL) — supports end-to-end distributed tracing ("hulu ke hilir"), multi-criteria trace search, and APM event/error/latency analysis. | `/skill:lz-kibana-apm` |
 | [**lz-jira-story-subtask**](./skills/lz-jira-story-subtask/README.md) | Structured Jira Story and Subtask Development creator for Siloam Kairos (`KAIR`) via `mcp-atlassian` — supports new Story + breakdown (Mode A) and attaching subtasks to existing Stories (Mode B) with bracket hygiene and verified custom fields. | `/skill:lz-jira-story-subtask` |
 | [**lz-itts-lms**](./skills/lz-itts-lms/README.md) | Zero-overhead automation, monitoring, and query CLI for ITTS Civitas LMS (`lms.itts.ac.id`) via the backend Kong REST API — tracks classes, assignments, CBT exams, attendance, materials, and grades. | `/skill:lz-itts-lms` |
@@ -79,7 +80,6 @@ npx skills add lutfi-zain/lz-stacks --skill lz-technical-indicator-architect
 | [**lz-humanizer-pro**](./skills/lz-humanizer-pro/README.md) | Bilingual AI Text Humanizer (EN+ID) — detects AI writing patterns, scores text 0-100, humanizes with 5-layer framework. Includes CLI, 37 pattern detectors, 700+ vocabulary terms. | `/skill:lz-humanizer-pro` |
 | [**lz-humanizer**](./skills/lz-humanizer/SKILL.md) | AI Text Humanizer (ID) — converts AI-sounding text into natural, human-written prose while preserving facts and structures. | `/skill:lz-humanizer` |
 | [**lz-session-learn**](./skills/lz-session-learn/README.md) | Reflective session memory — distills the current session into durable `CLAUDE.md` / `AGENTS.md` / `MEMORY.md` entries using a 5-phase Read–Write reflective loop. | `/skill:lz-session-learn` |
-| [**lz-daily-reflect**](./skills/lz-daily-reflect/SKILL.md) | Smart daily work reflections with project context. | `/skill:lz-daily-reflect` |
 | [**lz-create-agentsmd**](./skills/lz-create-agentsmd/README.md) | Interactive AGENTS.md generator for pi. | `/skill:lz-create-agentsmd` |
 | [**lz-create-youtube-abstracts**](./skills/lz-create-youtube-abstracts/SKILL.md) | Create academic abstract/summary from YouTube video transcripts in Bahasa Indonesia. Includes auto-fetch, overlap merge, and humanization. | `/skill:lz-create-youtube-abstracts` |
 
@@ -113,7 +113,7 @@ npx skills add lutfi-zain/lz-stacks --skill lz-data-science-core
 npx skills add lutfi-zain/lz-stacks --skill lz-humanizer-pro
 npx skills add lutfi-zain/lz-stacks --skill lz-humanizer
 npx skills add lutfi-zain/lz-stacks --skill lz-session-learn
-npx skills add lutfi-zain/lz-stacks --skill lz-daily-reflect
+npx skills add lutfi-zain/lz-stacks --skill lz-daily-journal
 npx skills add lutfi-zain/lz-stacks --skill lz-create-agentsmd
 npx skills add lutfi-zain/lz-stacks --skill lz-create-youtube-abstracts
 npx skills add lutfi-zain/lz-stacks --skill lz-technical-indicator-architect

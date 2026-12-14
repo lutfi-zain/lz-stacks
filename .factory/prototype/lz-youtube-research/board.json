@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "title": "YouTube 6-Engine Research & Mining Workbench",
+  "lang": "en",
+  "views": {
+    "desktop": [1440, 900],
+    "mobile": [390, 844]
+  },
+  "entries": [
+    "pulse.default",
+    "pulse.loading",
+    "pulse.empty",
+    "pulse.error",
+    "pulse.recovery"
+  ],
+  "pages": [
+    {
+      "id": "system",
+      "name": "Design System & Component Specimen",
+      "role": "Designer",
+      "route": "reference:components",
+      "states": ["gallery"],
+      "components": ["Topbar", "KPI Card", "Badge", "Data Table", "State Box", "Button"]
+    },
+    {
+      "id": "pulse",
+      "name": "Watchlist & Breakout Pulse",
+      "role": "Strategist",
+      "route": "/pulse",
+      "states": ["default", "loading", "empty", "error", "recovery"],
+      "components": ["Topbar", "KPI Card", "Data Table", "Badge", "State Box", "Button"]
+    },
+    {
+      "id": "cohort",
+      "name": "Cohort <5K Failure Floor & Niche-Bending Matrix",
+      "role": "Strategist",
+      "route": "/cohort",
+      "states": ["default", "loading", "empty", "error", "recovery"],
+      "components": ["Topbar", "Data Table", "KPI Card", "Badge", "State Box", "Button"]
+    },
+    {
+      "id": "graph",
+      "name": "Depth-2 Recursive Suggested Graph Explorer",
+      "role": "Strategist",
+      "route": "/graph",
+      "states": ["default", "loading", "empty", "error", "recovery"],
+      "components": ["Topbar", "Data Table", "Badge", "State Box", "Button"]
+    },
+    {
+      "id": "voc",
+      "name": "6-Bucket VoC & LEAD_INTENT Comment Miner",
+      "role": "Strategist",
+      "route": "/voc",
+      "states": ["default", "loading", "empty", "error", "recovery"],
+      "components": ["Topbar", "KPI Card", "Badge", "State Box", "Button"]
+    },
+    {
+      "id": "packaging",
+      "name": "Packaging, Hook Linter & Handoff",
+      "role": "Producer",
+      "route": "/packaging",
+      "states": ["default", "loading", "empty", "error", "recovery"],
+      "components": ["Topbar", "KPI Card", "Badge", "State Box", "Button"]
+    }
+  ],
+  "flows": [
+    {"from": "pulse.default", "to": "cohort.default", "label": "Check Cohort Floor"},
+    {"from": "pulse.default", "to": "graph.default", "label": "Explore Suggested Graph"},
+    {"from": "pulse.default", "to": "voc.default", "label": "Mine VoC Comments"},
+    {"from": "pulse.default", "to": "packaging.default", "label": "Open Packaging Linter"},
+    {"from": "pulse.default", "to": "pulse.loading", "label": "Refresh Watchlist"},
+    {"from": "pulse.loading", "to": "pulse.default", "label": "Load Snapshot"},
+    {"from": "pulse.loading", "to": "pulse.error", "label": "Simulate yt-dlp Timeout"},
+    {"from": "pulse.empty", "to": "pulse.loading", "label": "Load Sample Watchlist"},
+    {"from": "pulse.error", "to": "pulse.recovery", "label": "Use Cached Snapshot"},
+    {"from": "pulse.recovery", "to": "pulse.default", "label": "Resume Live Mode"},
+
+    {"from": "cohort.default", "to": "pulse.default", "label": "Back to Pulse"},
+    {"from": "cohort.default", "to": "voc.default", "label": "Inspect Lead Intent"},
+    {"from": "cohort.default", "to": "cohort.loading", "label": "Recalculate Brackets"},
+    {"from": "cohort.loading", "to": "cohort.default", "label": "Show Matrix"},
+    {"from": "cohort.loading", "to": "cohort.empty", "label": "Filter Too Narrow"},
+    {"from": "cohort.empty", "to": "cohort.default", "label": "Reset Window"},
+    {"from": "cohort.default", "to": "cohort.error", "label": "Simulate Missing Duration"},
+    {"from": "cohort.error", "to": "cohort.recovery", "label": "Fallback to 25-45m Prior"},
+    {"from": "cohort.recovery", "to": "cohort.default", "label": "Restore Full Cohort"},
+
+    {"from": "graph.default", "to": "pulse.default", "label": "Back to Pulse"},
+    {"from": "graph.default", "to": "voc.default", "label": "Mine Discovered Video"},
+    {"from": "graph.default", "to": "graph.loading", "label": "Crawl Depth-2"},
+    {"from": "graph.loading", "to": "graph.default", "label": "Render Edges"},
+    {"from": "graph.loading", "to": "graph.empty", "label": "All Edges Filtered"},
+    {"from": "graph.empty", "to": "graph.default", "label": "Relax Noise Filter"},
+    {"from": "graph.default", "to": "graph.error", "label": "Simulate ytInitialData Miss"},
+    {"from": "graph.error", "to": "graph.recovery", "label": "Switch to ytsearch Fallback"},
+    {"from": "graph.recovery", "to": "graph.default", "label": "Resume Graph"},
+
+    {"from": "voc.default", "to": "pulse.default", "label": "Back to Pulse"},
+    {"from": "voc.default", "to": "packaging.default", "label": "Draft Title & Hook"},
+    {"from": "voc.default", "to": "voc.loading", "label": "Fetch Comments"},
+    {"from": "voc.loading", "to": "voc.default", "label": "Classify 6 Buckets"},
+    {"from": "voc.loading", "to": "voc.empty", "label": "Zero Comments Found"},
+    {"from": "voc.empty", "to": "voc.default", "label": "Select Another Outlier"},
+    {"from": "voc.default", "to": "voc.error", "label": "Simulate Disabled Comments"},
+    {"from": "voc.error", "to": "voc.recovery", "label": "Use Autocomplete VoC"},
+    {"from": "voc.recovery", "to": "voc.default", "label": "Return to Comments"},
+
+    {"from": "packaging.default", "to": "pulse.default", "label": "Back to Pulse"},
+    {"from": "packaging.default", "to": "packaging.loading", "label": "Run Bilingual Linter"},
+    {"from": "packaging.loading", "to": "packaging.default", "label": "Show Lint Score"},
+    {"from": "packaging.loading", "to": "packaging.empty", "label": "Clear Draft"},
+    {"from": "packaging.empty", "to": "packaging.default", "label": "Load Winner Template"},
+    {"from": "packaging.default", "to": "packaging.error", "label": "Simulate Overlap Violation"},
+    {"from": "packaging.error", "to": "packaging.recovery", "label": "Auto-Deduplicate Thumb"},
+    {"from": "packaging.recovery", "to": "packaging.default", "label": "Confirm Ship Gate"}
+  ],
+  "experiments": {
+    "axes": [
+      {"id": "density", "label": "Table density", "options": ["compact", "spacious"]},
+      {"id": "emphasis", "label": "Signal emphasis", "options": ["multiple", "velocity"]}
+    ],
+    "variants": [
+      {"name": "Compact Multiple-First", "values": {"density": "compact", "emphasis": "multiple"}},
+      {"name": "Spacious Velocity-First", "values": {"density": "spacious", "emphasis": "velocity"}}
+    ],
+    "parameters": [
+      {"id": "pad", "label": "Page padding", "min": 8, "max": 24, "step": 4, "value": 16, "unit": "px"}
+    ]
+  }
+}

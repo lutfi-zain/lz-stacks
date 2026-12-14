@@ -1,0 +1,42 @@
+{
+  "channels": [
+    {
+      "id": "example-ai-builder-global",
+      "name": "Example AI Builder",
+      "url": "https://www.youtube.com/@ColeMedin",
+      "pool": "global",
+      "tier": "ai_native_se",
+      "enabled": true
+    },
+    {
+      "id": "example-id-tech",
+      "name": "Example ID Tech",
+      "url": "https://www.youtube.com/@WebProgrammingUNPAS",
+      "pool": "indonesia",
+      "tier": "indonesia_market",
+      "enabled": true
+    }
+  ],
+  "virality_queries": [
+    {
+      "query": "ai agent workflow tutorial",
+      "pool": "global",
+      "limit": 10
+    },
+    {
+      "query": "otomatisasi bisnis ai",
+      "pool": "indonesia",
+      "limit": 10
+    }
+  ],
+  "autocomplete_seeds": [
+    {
+      "seed": "ai automation",
+      "pool": "global"
+    },
+    {
+      "seed": "cara membuat aplikasi dari excel",
+      "pool": "indonesia"
+    }
+  ]
+}

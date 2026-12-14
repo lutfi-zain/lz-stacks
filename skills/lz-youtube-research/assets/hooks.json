@@ -1,0 +1,244 @@
+{
+  "version": "2.0",
+  "note": "21 bilingual (EN + ID) hook formulas for YouTube. A hook is the first 15 seconds and does three jobs: confirm the click the title promised, open a question the viewer cannot close, and prove the payoff exists.",
+  "rules": [
+    "Confirm the title in the first sentence. A hook that ignores its own title leaks viewers at 0:08.",
+    "One idea per hook. Carrying two promises keeps neither.",
+    "Specific beats big: concrete numbers, named tools, and exact timeframes outperform adjectives.",
+    "Show the artifact or proof inside 17-20 seconds if you promised one.",
+    "Never open with channel intros or subscribe pitches before earning attention."
+  ],
+  "hooks": [
+    {
+      "id": "the-statistic",
+      "name": "The Statistic",
+      "shape": "A number the viewer did not know, stated flat, then the consequence.",
+      "example": "97% of channels quit before video 30. Here is what the other 3% do differently.",
+      "fails_when": "Dies if the number is vague or unverifiable.",
+      "match": [
+        "\\b\\d+(\\.\\d+)?\\s?%",
+        "\\b\\d+ (out of|in|dari) \\d+\\b",
+        "\\b\\d{2,}(,\\d{3})+\\b",
+        "\\b\\d+[.,]\\d{3}\\b"
+      ]
+    },
+    {
+      "id": "someone-elses-result",
+      "name": "Someone Else's Result",
+      "shape": "A named person or channel outcome, then the mechanism.",
+      "example": "This channel went from 400 subscribers to 200,000 in seven months on one format.",
+      "fails_when": "Do not invent the number. Name the source.",
+      "match": [
+        "\\b(this|channel|creator|tim|perusahaan) (ini|itu)?\\b",
+        "\\b(went from|naik dari|tembus) .* (to|ke)\\b",
+        "\\b(in|dalam) (\\d+|satu|dua|tiga) (week|month|year|minggu|bulan|tahun)s?\\b"
+      ]
+    },
+    {
+      "id": "the-mistake",
+      "name": "The Mistake",
+      "shape": "Name the error the viewer is probably making right now.",
+      "example": "Your first 30 seconds are why nobody finishes your videos.",
+      "fails_when": "Only works if the mistake is common and verifiable in one second.",
+      "match": [
+        "\\byou('re| are) (probably |still )?(doing|making)\\b",
+        "\\bthe (mistake|reason) (everyone|most people|nobody)\\b",
+        "\\b(jangan|stop|berhenti|kesalahan|keliru)\\b"
+      ]
+    },
+    {
+      "id": "contrarian-flip",
+      "name": "Contrarian Flip",
+      "shape": "State the accepted advice, then reject it with evidence.",
+      "example": "Everyone says post daily. Posting once a week tripled the channel.",
+      "fails_when": "Needs evidence in the next 15 seconds.",
+      "match": [
+        "\\beveryone (says|thinks|tells you)\\b",
+        "\\bis (actually )?wrong\\b",
+        "\\b(semua orang|kebanyakan|padahal|ternyata salah)\\b"
+      ]
+    },
+    {
+      "id": "the-reveal",
+      "name": "The Reveal",
+      "shape": "Promise a specific artifact will be shown, then show it on screen.",
+      "example": "Here is the exact prompt on screen that audited 500 rows in 12 seconds.",
+      "fails_when": "A reveal delayed past 1:00 causes a retention cliff.",
+      "match": [
+        "\\bI('m| am) going to show you\\b",
+        "\\bhere('s| is) (the|exactly)\\b",
+        "\\b(on screen|di layar|saya tunjukkan|ini dia)\\b"
+      ]
+    },
+    {
+      "id": "the-superlative",
+      "name": "The Superlative",
+      "shape": "The single fastest, cleanest, or worst failure mode of a category.",
+      "example": "This is the fastest way to turn one long build into thirty short clips.",
+      "fails_when": "Earn the superlative by naming what it beat.",
+      "match": [
+        "\\bthe (best|worst|fastest|easiest|only)\\b",
+        "\\b(paling cepat|paling aman|satu-satunya|terburuk)\\b"
+      ]
+    },
+    {
+      "id": "the-clock",
+      "name": "The Clock",
+      "shape": "Bound the payoff in concrete time.",
+      "example": "In the next 6 minutes you will have a working audit pipeline.",
+      "fails_when": "The clock must be true.",
+      "match": [
+        "\\bin (the next )?\\d+ (seconds|minutes|hours)\\b",
+        "\\b(dalam|kurang dari|cukup) \\d+ (detik|menit|jam)\\b",
+        "\\bunder \\d+\\b"
+      ]
+    },
+    {
+      "id": "i-tried-it",
+      "name": "I Tried It",
+      "shape": "First-person experiment with a stated cost.",
+      "example": "I ran an automated pipeline for 30 days without manual edits.",
+      "fails_when": "Needs a real cost in time, money, or risk.",
+      "match": [
+        "\\bI (tried|spent|tested|let|gave|built)\\b",
+        "\\b(saya coba|kami uji|selama \\d+ (hari|minggu|bulan))\\b",
+        "\\bfor \\d+ (days|weeks|months)\\b"
+      ]
+    },
+    {
+      "id": "the-question",
+      "name": "The Question",
+      "shape": "Ask the exact question the viewer typed into search.",
+      "example": "Why do tutorials die at 30 seconds even when the topic is strong?",
+      "fails_when": "Must reflect the viewer's real question.",
+      "match": [
+        "^(why|how|what|when|should|can|do|does|is|kenapa|gimana|bagaimana|apa|kapan|apakah)\\b",
+        "\\?\\s*$"
+      ]
+    },
+    {
+      "id": "before-and-after",
+      "name": "Before and After",
+      "shape": "Contrast the broken baseline against the working outcome.",
+      "example": "Before: 5,000 rows crashing Excel. After: a 4-table app in 20 minutes.",
+      "fails_when": "Both states must be concrete and visible.",
+      "match": [
+        "\\b(before|sebelum) .* (after|sesudah|sekarang)\\b",
+        "\\b(dari|from) .* (jadi|menjadi|to)\\b"
+      ]
+    },
+    {
+      "id": "the-warning",
+      "name": "The Warning",
+      "shape": "Call out a hidden cost, security risk, or breaking threshold.",
+      "example": "If your team pastes client invoices into public chat, read this first.",
+      "fails_when": "Fear without a concrete fix reads as clickbait.",
+      "match": [
+        "\\b(warning|careful|hati-hati|awas|bocor|bahaya|risiko)\\b",
+        "\\b(before you|sebelum kamu|sebelum pakai)\\b"
+      ]
+    },
+    {
+      "id": "the-teardown",
+      "name": "The Teardown",
+      "shape": "Audit a real workflow, landing page, or architecture live.",
+      "example": "Let us dissect why this 3-step onboarding leaks 40% of signups.",
+      "fails_when": "Needs real artifacts on screen within 15 seconds.",
+      "match": [
+        "\\b(bedah|audit|teardown|review|bongkar|dissect)\\b"
+      ]
+    },
+    {
+      "id": "the-benchmark",
+      "name": "The Benchmark",
+      "shape": "Test N options against one strict rubric.",
+      "example": "We tested 6 models on 74 verification checks to see which breaks.",
+      "fails_when": "Unclear rubric makes the winner arbitrary.",
+      "match": [
+        "\\b(tested|benchmarked|compared|bandingkan|uji coba) \\d+\\b",
+        "\\bvs\\b"
+      ]
+    },
+    {
+      "id": "the-ceiling",
+      "name": "The Ceiling",
+      "shape": "Pinpoint the exact scale where a popular tool breaks.",
+      "example": "Spreadsheets work great until row 5,000, and then everything locks up.",
+      "fails_when": "Must name the exact threshold.",
+      "match": [
+        "\\b(mentok|limit|ceiling|breaks at|rusak di|lambat di)\\b",
+        "\\b\\d+[kKmM]? (rows|baris|users|pengguna|data)\\b"
+      ]
+    },
+    {
+      "id": "the-constraint",
+      "name": "The Constraint",
+      "shape": "Deliver a full outcome under a tight budget, stack, or zero-API rule.",
+      "example": "Zero paid API keys, zero cookies, full YouTube outlier mining in Python.",
+      "fails_when": "Hiding paid dependencies breaks trust.",
+      "match": [
+        "\\b(zero|tanpa|gratis|no api|free|offline|stdlib)\\b"
+      ]
+    },
+    {
+      "id": "the-gap",
+      "name": "The Gap",
+      "shape": "Surface what mainstream tutorials skip in production.",
+      "example": "Every tutorial shows the happy path, none show what happens when the webhook fails.",
+      "fails_when": "Must show the real failure case immediately.",
+      "match": [
+        "\\b(nobody shows|jarang dibahas|yang dilewati|production|real world)\\b"
+      ]
+    },
+    {
+      "id": "the-translation",
+      "name": "The Translation",
+      "shape": "Translate dense jargon into an everyday business symptom.",
+      "example": "Do not call it LLM observability; call it catching hallucinations before clients see them.",
+      "fails_when": "Over-simplifying until the mechanism disappears.",
+      "match": [
+        "\\b(bukan soal|instead of|alih-alih|artinya|sebenarnya)\\b"
+      ]
+    },
+    {
+      "id": "the-checklist",
+      "name": "The Checklist",
+      "shape": "Give N non-negotiable gates before shipping.",
+      "example": "3 checks before you deploy any automation to finance.",
+      "fails_when": "Generic advice instead of verifiable gates.",
+      "match": [
+        "\\b\\d+ (checks|rules|steps|syarat|aturan|langkah)\\b"
+      ]
+    },
+    {
+      "id": "the-postmortem",
+      "name": "The Postmortem",
+      "shape": "Start from a real failure and trace the root cause.",
+      "example": "We lost 4 hours to a silent timeout. Here is the one line that caused it.",
+      "fails_when": "Blaming tools instead of showing the trace.",
+      "match": [
+        "\\b(postmortem|incident|crash|down|mati|gagal total|root cause)\\b"
+      ]
+    },
+    {
+      "id": "the-blueprint",
+      "name": "The Blueprint",
+      "shape": "Lay out the exact system map before building.",
+      "example": "Four tables, three screens, and one approval gate: the entire lean system.",
+      "fails_when": "Too abstract without showing the running UI.",
+      "match": [
+        "\\b(blueprint|architecture|arsitektur|skema|sistem|pipeline)\\b"
+      ]
+    },
+    {
+      "id": "the-pivot",
+      "name": "The Pivot",
+      "shape": "Show why switching tools or workflows unlocked 3x output.",
+      "example": "We moved out of 14 spreadsheets into one lightweight app in 48 hours.",
+      "fails_when": "Sounds like a sales pitch without numbers.",
+      "match": [
+        "\\b(pindah dari|switched from|migrated|beralih|tinggalkan)\\b"
+      ]
+    }
+  ]
+}

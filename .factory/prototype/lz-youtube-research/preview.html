@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype board</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;color:#212827;background:white;font:15px/1.4 system-ui,sans-serif}
+header,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+header{padding:10px 16px;border-bottom:1px solid #d1d6d5;gap:10px}
+h1{font-size:17px;letter-spacing:-.02em;margin:0 auto 0 0;overflow-wrap:anywhere}
+button,select{font:inherit;min-height:40px;min-width:40px;background:white;color:inherit;cursor:pointer;border:1px solid #c5cdcc;border-radius:6px;padding:6px 12px}
+select{max-width:100%;min-width:0;font-size:16px;flex:0 1 22rem}
+button:focus-visible,select:focus-visible,main:focus-visible{outline:3px solid #2166b1;outline-offset:-3px}
+#play{background:#202929;color:white;border-color:#202929;font-weight:600}
+output{display:inline-block;text-align:center;width:6ch;font-variant-numeric:tabular-nums}
+main{position:relative;isolation:isolate;overflow:hidden;flex:1;background:radial-gradient(circle,#c6cdcc .85px,transparent 1px) 0 0/18px 18px,#edf0ef;cursor:grab;touch-action:pinch-zoom;user-select:none;-webkit-user-select:none}
+main.drag{cursor:grabbing}
+#plane,.frame{position:absolute;top:0;left:0;transform-origin:0 0}
+.frame{background:white;box-shadow:0 2px 10px #19252222;outline:1px solid #c5cfcd;cursor:pointer}
+.frame.active{outline:var(--ring) solid #1262b2}
+.frame span{position:absolute;bottom:100%;padding-bottom:16px;left:0;font-size:clamp(16px,var(--label),46px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.active span{color:#0b5194}
+iframe{display:block;border:none;background:white}
+.frame iframe{pointer-events:none}
+footer{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between;border-top:1px solid #d1d6d5;padding:9px 16px;color:#465552;font-size:14px;overflow-wrap:anywhere}
+dialog{max-width:100%;max-height:100%;border:none;padding:0;color:inherit;border-radius:8px}
+dialog::backdrop{background:#13201fc9}
+dialog header{justify-content:space-between;position:sticky;top:0;background:white}
+#current{flex:1;min-width:0;overflow-wrap:anywhere}
+#stage{overflow:auto;max-width:100vw;max-height:calc(100dvh - 80px)}
+[hidden]{display:none!important}
+.viewbar,#mix{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 16px;border-bottom:1px solid #d1d6d5}
+.viewbar select{flex:0 1 14rem}
+#mix{background:#f4f7f6;overflow:auto;max-height:35dvh}
+#mix label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+#mix select{flex:auto}
+#mix output{width:auto}
+.panel{width:min(54rem,96vw);max-height:88dvh;overscroll-behavior:contain}
+.panel header{z-index:1}
+.panel h2{font-size:18px;margin:0}
+.panel section{padding:16px;overflow-wrap:anywhere}
+.panel p{margin:0 0 14px}
+#links{display:grid;gap:14px}
+.branch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);align-items:center}
+.branch button{overflow-wrap:anywhere}
+.edge{border-bottom:2px solid #506d66;position:relative;text-align:center;margin:0 6px 14px;padding:0 0 4px;color:#344e46;font-size:14px}
+.edge::after{content:"";position:absolute;right:0;bottom:-5px;width:8px;height:8px;border-top:2px solid;border-right:2px solid;transform:rotate(45deg)}
+#starts button{margin:0 6px 6px 0}
+#results li{margin-block:10px}
+#probe{position:fixed;top:0;left:-20000px;pointer-events:none}
+@media(max-width:700px){.viewbar,#mix{padding:6px;gap:4px}.viewbar select{flex-basis:100%}button{padding-inline:9px}.branch button{padding:6px;font-size:14px}.panel section{padding:10px}}
+@media(pointer:coarse){button,select{min-height:44px;min-width:44px}}
+@media(max-width:700px){header{padding:8px;gap:6px}select{flex-basis:100%;width:100%}.tools{flex:1}#play{margin-left:auto}footer{padding:6px 10px}footer span:last-child{display:none}}
+@media(hover:hover){button:hover{background:#e8efee}#play:hover{background:#354c47}.frame:hover{outline:var(--ring) solid #1262b2}}
+</style>
+<header>
+  <h1 id="title"></h1>
+  <select id="index" aria-label="Go to frame"></select>
+  <div class="tools">
+    <button id="minus" aria-label="Zoom out">−</button><output id="scale" aria-label="Zoom"></output><button id="plus" aria-label="Zoom in">+</button>
+    <button id="fit">Fit all</button><button id="actual">1:1</button><button id="play">Play</button>
+  </div>
+</header>
+<nav class="viewbar" aria-label="Review">
+  <button id="map">Flow map</button>
+  <button id="audit">Audit DOM</button>
+  <button id="tune" aria-expanded="false" aria-controls="mix" hidden>Mix &amp; tune</button>
+  <select id="variant" aria-label="Design variant" hidden></select>
+</nav>
+<div id="mix" hidden></div>
+<main tabindex="0" aria-label="Prototype canvas. Arrow keys to pan, plus or minus to zoom. Choose a frame above to play it."><div id="plane" aria-hidden="true"></div></main>
+<footer><span id="info"></span><span>Drag to pan · Select a frame to play</span></footer>
+<dialog class="panel" id="flow" aria-labelledby="map-title">
+  <header><h2 id="map-title">Flow map</h2><form method="dialog"><button>Close</button></form></header>
+  <section>
+    <p>Start points</p><p id="starts"></p>
+    <p>Choose a screen to try it at the selected viewport.</p><div id="links"></div>
+  </section>
+</dialog>
+<dialog class="panel" id="report" aria-labelledby="audit-title">
+  <header><h2 id="audit-title">Rendered accessibility checks</h2><form method="dialog"><button>Close</button></form></header>
+  <section>
+    <p>Spot checks for the current design. Verify keyboard use, screen readers and motion separately.</p>
+    <p id="progress" role="status"></p>
+    <button id="download" disabled>Save report</button><ul id="results"></ul>
+  </section>
+</dialog>
+<iframe id="probe" sandbox="allow-same-origin" inert tabindex="-1" aria-hidden="true" title="Audit viewport"></iframe>
+<dialog id="playback" aria-labelledby="current">
+  <header><strong id="current" aria-live="polite"></strong><button id="reset">Restart</button><button id="close">Close</button></header>
+  <div id="stage"><iframe id="player" title="Interactive prototype" sandbox="allow-same-origin allow-forms"></iframe></div>
+</dialog>
+<script type="application/json" id="inventory">{"version": 1, "title": "YouTube 6-Engine Research & Mining Workbench", "lang": "en", "views": {"desktop": [1440, 900], "mobile": [390, 844]}, "entries": ["pulse.default", "pulse.loading", "pulse.empty", "pulse.error", "pulse.recovery"], "pages": [{"id": "system", "name": "Design System & Component Specimen", "role": "Designer", "route": "reference:components", "states": ["gallery"], "components": ["Topbar", "KPI Card", "Badge", "Data Table", "State Box", "Button"]}, {"id": "pulse", "name": "Watchlist & Breakout Pulse", "role": "Strategist", "route": "/pulse", "states": ["default", "loading", "empty", "error", "recovery"], "components": ["Topbar", "KPI Card", "Data Table", "Badge", "State Box", "Button"]}, {"id": "cohort", "name": "Cohort \u003c5K Failure Floor & Niche-Bending Matrix", "role": "Strategist", "route": "/cohort", "states": ["default", "loading", "empty", "error", "recovery"], "components": ["Topbar", "Data Table", "KPI Card", "Badge", "State Box", "Button"]}, {"id": "graph", "name": "Depth-2 Recursive Suggested Graph Explorer", "role": "Strategist", "route": "/graph", "states": ["default", "loading", "empty", "error", "recovery"], "components": ["Topbar", "Data Table", "Badge", "State Box", "Button"]}, {"id": "voc", "name": "6-Bucket VoC & LEAD_INTENT Comment Miner", "role": "Strategist", "route": "/voc", "states": ["default", "loading", "empty", "error", "recovery"], "components": ["Topbar", "KPI Card", "Badge", "State Box", "Button"]}, {"id": "packaging", "name": "Packaging, Hook Linter & Handoff", "role": "Producer", "route": "/packaging", "states": ["default", "loading", "empty", "error", "recovery"], "components": ["Topbar", "KPI Card", "Badge", "State Box", "Button"]}], "flows": [{"from": "pulse.default", "to": "cohort.default", "label": "Check Cohort Floor"}, {"from": "pulse.default", "to": "graph.default", "label": "Explore Suggested Graph"}, {"from": "pulse.default", "to": "voc.default", "label": "Mine VoC Comments"}, {"from": "pulse.default", "to": "packaging.default", "label": "Open Packaging Linter"}, {"from": "pulse.default", "to": "pulse.loading", "label": "Refresh Watchlist"}, {"from": "pulse.loading", "to": "pulse.default", "label": "Load Snapshot"}, {"from": "pulse.loading", "to": "pulse.error", "label": "Simulate yt-dlp Timeout"}, {"from": "pulse.empty", "to": "pulse.loading", "label": "Load Sample Watchlist"}, {"from": "pulse.error", "to": "pulse.recovery", "label": "Use Cached Snapshot"}, {"from": "pulse.recovery", "to": "pulse.default", "label": "Resume Live Mode"}, {"from": "cohort.default", "to": "pulse.default", "label": "Back to Pulse"}, {"from": "cohort.default", "to": "voc.default", "label": "Inspect Lead Intent"}, {"from": "cohort.default", "to": "cohort.loading", "label": "Recalculate Brackets"}, {"from": "cohort.loading", "to": "cohort.default", "label": "Show Matrix"}, {"from": "cohort.loading", "to": "cohort.empty", "label": "Filter Too Narrow"}, {"from": "cohort.empty", "to": "cohort.default", "label": "Reset Window"}, {"from": "cohort.default", "to": "cohort.error", "label": "Simulate Missing Duration"}, {"from": "cohort.error", "to": "cohort.recovery", "label": "Fallback to 25-45m Prior"}, {"from": "cohort.recovery", "to": "cohort.default", "label": "Restore Full Cohort"}, {"from": "graph.default", "to": "pulse.default", "label": "Back to Pulse"}, {"from": "graph.default", "to": "voc.default", "label": "Mine Discovered Video"}, {"from": "graph.default", "to": "graph.loading", "label": "Crawl Depth-2"}, {"from": "graph.loading", "to": "graph.default", "label": "Render Edges"}, {"from": "graph.loading", "to": "graph.empty", "label": "All Edges Filtered"}, {"from": "graph.empty", "to": "graph.default", "label": "Relax Noise Filter"}, {"from": "graph.default", "to": "graph.error", "label": "Simulate ytInitialData Miss"}, {"from": "graph.error", "to": "graph.recovery", "label": "Switch to ytsearch Fallback"}, {"from": "graph.recovery", "to": "graph.default", "label": "Resume Graph"}, {"from": "voc.default", "to": "pulse.default", "label": "Back to Pulse"}, {"from": "voc.default", "to": "packaging.default", "label": "Draft Title & Hook"}, {"from": "voc.default", "to": "voc.loading", "label": "Fetch Comments"}, {"from": "voc.loading", "to": "voc.default", "label": "Classify 6 Buckets"}, {"from": "voc.loading", "to": "voc.empty", "label": "Zero Comments Found"}, {"from": "voc.empty", "to": "voc.default", "label": "Select Another Outlier"}, {"from": "voc.default", "to": "voc.error", "label": "Simulate Disabled Comments"}, {"from": "voc.error", "to": "voc.recovery", "label": "Use Autocomplete VoC"}, {"from": "voc.recovery", "to": "voc.default", "label": "Return to Comments"}, {"from": "packaging.default", "to": "pulse.default", "label": "Back to Pulse"}, {"from": "packaging.default", "to": "packaging.loading", "label": "Run Bilingual Linter"}, {"from": "packaging.loading", "to": "packaging.default", "label": "Show Lint Score"}, {"from": "packaging.loading", "to": "packaging.empty", "label": "Clear Draft"}, {"from": "packaging.empty", "to": "packaging.default", "label": "Load Winner Template"}, {"from": "packaging.default", "to": "packaging.error", "label": "Simulate Overlap Violation"}, {"from": "packaging.error", "to": "packaging.recovery", "label": "Auto-Deduplicate Thumb"}, {"from": "packaging.recovery", "to": "packaging.default", "label": "Confirm Ship Gate"}], "experiments": {"axes": [{"id": "density", "label": "Table density", "options": ["compact", "spacious"]}, {"id": "emphasis", "label": "Signal emphasis", "options": ["multiple", "velocity"]}], "variants": [{"name": "Compact Multiple-First", "values": {"density": "compact", "emphasis": "multiple"}}, {"name": "Spacious Velocity-First", "values": {"density": "spacious", "emphasis": "velocity"}}], "parameters": [{"id": "pad", "label": "Page padding", "min": 8, "max": 24, "step": 4, "value": 16, "unit": "px"}]}, "gap": 90, "frames": [{"key": "system.gallery", "view": "desktop", "x": 0, "y": 105, "width": 1440, "height": 900}, {"key": "system.gallery", "view": "mobile", "x": 1530, "y": 105, "width": 390, "height": 844}, {"key": "pulse.default", "view": "desktop", "x": 2100, "y": 105, "width": 1440, "height": 900}, {"key": "pulse.default", "view": "mobile", "x": 3630, "y": 105, "width": 390, "height": 844}, {"key": "pulse.loading", "view": "desktop", "x": 4200, "y": 105, "width": 1440, "height": 900}, {"key": "pulse.loading", "view": "mobile", "x": 5730, "y": 105, "width": 390, "height": 844}, {"key": "pulse.empty", "view": "desktop", "x": 6300, "y": 105, "width": 1440, "height": 900}, {"key": "pulse.empty", "view": "mobile", "x": 7830, "y": 105, "width": 390, "height": 844}, {"key": "pulse.error", "view": "desktop", "x": 0, "y": 1185, "width": 1440, "height": 900}, {"key": "pulse.error", "view": "mobile", "x": 1530, "y": 1185, "width": 390, "height": 844}, {"key": "pulse.recovery", "view": "desktop", "x": 2100, "y": 1185, "width": 1440, "height": 900}, {"key": "pulse.recovery", "view": "mobile", "x": 3630, "y": 1185, "width": 390, "height": 844}, {"key": "cohort.default", "view": "desktop", "x": 4200, "y": 1185, "width": 1440, "height": 900}, {"key": "cohort.default", "view": "mobile", "x": 5730, "y": 1185, "width": 390, "height": 844}, {"key": "cohort.loading", "view": "desktop", "x": 6300, "y": 1185, "width": 1440, "height": 900}, {"key": "cohort.loading", "view": "mobile", "x": 7830, "y": 1185, "width": 390, "height": 844}, {"key": "cohort.empty", "view": "desktop", "x": 0, "y": 2265, "width": 1440, "height": 900}, {"key": "cohort.empty", "view": "mobile", "x": 1530, "y": 2265, "width": 390, "height": 844}, {"key": "cohort.error", "view": "desktop", "x": 2100, "y": 2265, "width": 1440, "height": 900}, {"key": "cohort.error", "view": "mobile", "x": 3630, "y": 2265, "width": 390, "height": 844}, {"key": "cohort.recovery", "view": "desktop", "x": 4200, "y": 2265, "width": 1440, "height": 900}, {"key": "cohort.recovery", "view": "mobile", "x": 5730, "y": 2265, "width": 390, "height": 844}, {"key": "graph.default", "view": "desktop", "x": 6300, "y": 2265, "width": 1440, "height": 900}, {"key": "graph.default", "view": "mobile", "x": 7830, "y": 2265, "width": 390, "height": 844}, {"key": "graph.loading", "view": "desktop", "x": 0, "y": 3345, "width": 1440, "height": 900}, {"key": "graph.loading", "view": "mobile", "x": 1530, "y": 3345, "width": 390, "height": 844}, {"key": "graph.empty", "view": "desktop", "x": 2100, "y": 3345, "width": 1440, "height": 900}, {"key": "graph.empty", "view": "mobile", "x": 3630, "y": 3345, "width": 390, "height": 844}, {"key": "graph.error", "view": "desktop", "x": 4200, "y": 3345, "width": 1440, "height": 900}, {"key": "graph.error", "view": "mobile", "x": 5730, "y": 3345, "width": 390, "height": 844}, {"key": "graph.recovery", "view": "desktop", "x": 6300, "y": 3345, "width": 1440, "height": 900}, {"key": "graph.recovery", "view": "mobile", "x": 7830, "y": 3345, "width": 390, "height": 844}, {"key": "voc.default", "view": "desktop", "x": 0, "y": 4425, "width": 1440, "height": 900}, {"key": "voc.default", "view": "mobile", "x": 1530, "y": 4425, "width": 390, "height": 844}, {"key": "voc.loading", "view": "desktop", "x": 2100, "y": 4425, "width": 1440, "height": 900}, {"key": "voc.loading", "view": "mobile", "x": 3630, "y": 4425, "width": 390, "height": 844}, {"key": "voc.empty", "view": "desktop", "x": 4200, "y": 4425, "width": 1440, "height": 900}, {"key": "voc.empty", "view": "mobile", "x": 5730, "y": 4425, "width": 390, "height": 844}, {"key": "voc.error", "view": "desktop", "x": 6300, "y": 4425, "width": 1440, "height": 900}, {"key": "voc.error", "view": "mobile", "x": 7830, "y": 4425, "width": 390, "height": 844}, {"key": "voc.recovery", "view": "desktop", "x": 0, "y": 5505, "width": 1440, "height": 900}, {"key": "voc.recovery", "view": "mobile", "x": 1530, "y": 5505, "width": 390, "height": 844}, {"key": "packaging.default", "view": "desktop", "x": 2100, "y": 5505, "width": 1440, "height": 900}, {"key": "packaging.default", "view": "mobile", "x": 3630, "y": 5505, "width": 390, "height": 844}, {"key": "packaging.loading", "view": "desktop", "x": 4200, "y": 5505, "width": 1440, "height": 900}, {"key": "packaging.loading", "view": "mobile", "x": 5730, "y": 5505, "width": 390, "height": 844}, {"key": "packaging.empty", "view": "desktop", "x": 6300, "y": 5505, "width": 1440, "height": 900}, {"key": "packaging.empty", "view": "mobile", "x": 7830, "y": 5505, "width": 390, "height": 844}, {"key": "packaging.error", "view": "desktop", "x": 0, "y": 6585, "width": 1440, "height": 900}, {"key": "packaging.error", "view": "mobile", "x": 1530, "y": 6585, "width": 390, "height": 844}, {"key": "packaging.recovery", "view": "desktop", "x": 2100, "y": 6585, "width": 1440, "height": 900}, {"key": "packaging.recovery", "view": "mobile", "x": 3630, "y": 6585, "width": 390, "height": 844}], "scenes": {"system.gallery": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\n    \u003ch1>Design System &amp; Component Specimen\u003c/h1>\n    \u003cspan class=\"badge good\">Zero API Keys | Offline Ready\u003c/span>\n  \u003c/div>\n  \u003cdiv class=\"card\">\n    \u003ch2>Color &amp; Surface Tokens\u003c/h2>\n    \u003cdiv class=\"swatch-row\">\n      \u003cdiv class=\"swatch\" style=\"background:#0f172a\">bg #0f172a\u003c/div>\n      \u003cdiv class=\"swatch\" style=\"background:#1e293b\">surface #1e293b\u003c/div>\n      \u003cdiv class=\"swatch\" style=\"background:#38bdf8;color:#0f172a\">accent #38bdf8\u003c/div>\n      \u003cdiv class=\"swatch\" style=\"background:#22c55e;color:#0f172a\">good #22c55e\u003c/div>\n      \u003cdiv class=\"swatch\" style=\"background:#f59e0b;color:#0f172a\">warn #f59e0b\u003c/div>\n      \u003cdiv class=\"swatch\" style=\"background:#ef4444\">bad #ef4444\u003c/div>\n    \u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"grid\">\n    \u003cdiv class=\"card\">\n      \u003cp class=\"muted\">KPI Card Specimen\u003c/p>\n      \u003cdiv class=\"kpi\">4.25x\u003c/div>\n      \u003cspan class=\"badge good\">Baseline Breakout\u003c/span>\n    \u003c/div>\n    \u003cdiv class=\"card\">\n      \u003cp class=\"muted\">Status Badges\u003c/p>\n      \u003cdiv class=\"actions\" style=\"justify-content:flex-start\">\n        \u003cspan class=\"badge good\">STRONG 82\u003c/span>\n        \u003cspan class=\"badge warn\">STALE &gt;45d\u003c/span>\n        \u003cspan class=\"badge bad\">FLOP &lt;0.5x\u003c/span>\n      \u003c/div>\n    \u003c/div>\n    \u003cdiv class=\"card\">\n      \u003cp class=\"muted\">Button Hierarchy\u003c/p>\n      \u003cdiv class=\"actions\" style=\"justify-content:flex-start\">\n        \u003cbutton type=\"button\" class=\"primary\">Primary Action\u003c/button>\n        \u003cbutton type=\"button\">Secondary\u003c/button>\n        \u003cbutton type=\"button\" class=\"danger\">Simulate Error\u003c/button>\n      \u003c/div>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": []}, "pulse.default": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\n    \u003ch1>Watchlist &amp; Breakout Pulse\u003c/h1>\n    \u003cdiv class=\"nav\">\n      \u003cbutton type=\"button\" data-go=\"cohort.default\">Cohort &lt;5K\u003c/button>\n      \u003cbutton type=\"button\" data-go=\"graph.default\">Suggested Graph\u003c/button>\n      \u003cbutton type=\"button\" data-go=\"voc.default\">6-Bucket VoC\u003c/button>\n      \u003cbutton type=\"button\" data-go=\"packaging.default\">Packaging Linter\u003c/button>\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"pulse.loading\">Refresh Watchlist\u003c/button>\n    \u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"grid\">\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">Active Channels\u003c/p>\u003cdiv class=\"kpi\">24\u003c/div>\u003cspan class=\"badge good\">2 stale (&gt;45d)\u003c/span>\u003c/div>\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">Outliers (&gt;=2.0x)\u003c/p>\u003cdiv class=\"kpi\">11\u003c/div>\u003cspan class=\"badge good\">Window: 45d\u003c/span>\u003c/div>\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">Baseline Breakouts (&gt;=3.0x)\u003c/p>\u003cdiv class=\"kpi\">3\u003c/div>\u003cspan class=\"badge warn\">Shift detected\u003c/span>\u003c/div>\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">Dead-Version Flops (&lt;0.5x)\u003c/p>\u003cdiv class=\"kpi\">5\u003c/div>\u003cspan class=\"badge bad\">Avoid format\u003c/span>\u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"card table-wrap\">\n    \u003ch2>Top Outliers &amp; Baseline Shifts\u003c/h2>\n    \u003ctable>\n      \u003cthead>\u003ctr>\u003cth>Multiple\u003c/th>\u003cth>Views\u003c/th>\u003cth>Prior Med\u003c/th>\u003cth>Vel/d\u003c/th>\u003cth>Channel\u003c/th>\u003cth>Title\u003c/th>\u003cth>Signal\u003c/th>\u003c/tr>\u003c/thead>\n      \u003ctbody>\n        \u003ctr>\u003ctd>\u003cstrong>4.85x\u003c/strong>\u003c/td>\u003ctd>48,500\u003c/td>\u003ctd>10,000\u003c/td>\u003ctd>2,425/d\u003c/td>\u003ctd>OpsLab ID\u003c/td>\u003ctd>Excel Mentok 5.000 Baris? Pindah ke App Ini\u003c/td>\u003ctd>\u003cspan class=\"badge good\">BREAKOUT\u003c/span>\u003c/td>\u003c/tr>\n        \u003ctr>\u003ctd>\u003cstrong>3.10x\u003c/strong>\u003c/td>\u003ctd>31,000\u003c/td>\u003ctd>10,000\u003c/td>\u003ctd>1,240/d\u003c/td>\u003ctd>BuilderLab\u003c/td>\u003ctd>4 Tables Beat 14 Spreadsheets\u003c/td>\u003ctd>\u003cspan class=\"badge good\">OUTLIER\u003c/span>\u003c/td>\u003c/tr>\n        \u003ctr>\u003ctd>\u003cstrong>0.32x\u003c/strong>\u003c/td>\u003ctd>1,100\u003c/td>\u003ctd>3,400\u003c/td>\u003ctd>28/d\u003c/td>\u003ctd>DevNote\u003c/td>\u003ctd>Generic AI News Roundup #12\u003c/td>\u003ctd>\u003cspan class=\"badge bad\">FLOP &gt;30d\u003c/span>\u003c/td>\u003c/tr>\n      \u003c/tbody>\n    \u003c/table>\n  \u003c/div>\n\u003c/div>\n", "targets": ["cohort.default", "graph.default", "packaging.default", "pulse.loading", "voc.default"]}, "pulse.loading": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Watchlist &amp; Breakout Pulse\u003c/h1>\u003cspan class=\"badge warn\">Fetching yt-dlp\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box\">\n    \u003ch2>Auditing Active Watchlist Channels...\u003c/h2>\n    \u003cp class=\"muted\">Running unpersonalized yt-dlp --flat-playlist across 24 channels and computing rolling prior medians.\u003c/p>\n    \u003cdiv class=\"actions\">\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"pulse.default\">Load Snapshot\u003c/button>\n      \u003cbutton type=\"button\" class=\"danger\" data-go=\"pulse.error\">Simulate yt-dlp Timeout\u003c/button>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["pulse.default", "pulse.error"]}, "pulse.empty": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Watchlist &amp; Breakout Pulse\u003c/h1>\u003cspan class=\"badge\">Empty Watchlist\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box\">\n    \u003ch2>No Watchlist Channels Configured\u003c/h2>\n    \u003cp class=\"muted\">Add at least 4 published videos per channel to compute reliable rolling medians and breakout multiples.\u003c/p>\n    \u003cdiv class=\"actions\">\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"pulse.loading\">Load Sample Watchlist\u003c/button>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["pulse.loading"]}, "pulse.error": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Watchlist &amp; Breakout Pulse\u003c/h1>\u003cspan class=\"badge bad\">Fetch Error\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box error\">\n    \u003ch2>yt-dlp Playlist Timeout on 3 Channels\u003c/h2>\n    \u003cp class=\"muted\">Public feed timed out after 30s. Zero paid API keys or cookies are used; retry or load last verified snapshot.\u003c/p>\n    \u003cdiv class=\"actions\">\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"pulse.recovery\">Use Cached Snapshot\u003c/button>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["pulse.recovery"]}, "pulse.recovery": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Watchlist &amp; Breakout Pulse\u003c/h1>\u003cspan class=\"badge warn\">Cached Recovery\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box recovery\">\n    \u003ch2>Recovered from Last Verified Snapshot\u003c/h2>\n    \u003cp class=\"muted\">Displaying cached 06:45 WIB run (21/24 channels). Three timed-out channels queued for background retry.\u003c/p>\n    \u003cdiv class=\"actions\">\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"pulse.default\">Resume Live Mode\u003c/button>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["pulse.default"]}, "cohort.default": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\n    \u003ch1>Cohort &lt;5K Failure Floor &amp; Niche-Bending Matrix\u003c/h1>\n    \u003cdiv class=\"nav\">\n      \u003cbutton type=\"button\" data-go=\"pulse.default\">Back to Pulse\u003c/button>\n      \u003cbutton type=\"button\" data-go=\"voc.default\">Inspect Lead Intent\u003c/button>\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"cohort.loading\">Recalculate Brackets\u003c/button>\n      \u003cbutton type=\"button\" class=\"danger\" data-go=\"cohort.error\">Simulate Missing Duration\u003c/button>\n    \u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"grid\">\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">Sweet Spot Bracket\u003c/p>\u003cdiv class=\"kpi\">25-45m\u003c/div>\u003cspan class=\"badge good\">37.4% &lt;5K Floor\u003c/span>\u003c/div>\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">High-Risk Bracket\u003c/p>\u003cdiv class=\"kpi\">&lt;15m\u003c/div>\u003cspan class=\"badge bad\">60.3% &lt;5K Floor\u003c/span>\u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"card table-wrap\">\n    \u003ch2>Duration Bracket Failure-Floor Matrix\u003c/h2>\n    \u003ctable>\n      \u003cthead>\u003ctr>\u003cth>Bracket\u003c/th>\u003cth>Count\u003c/th>\u003cth>% &lt; 5K\u003c/th>\u003cth>Median Views\u003c/th>\u003cth>Median Multiple\u003c/th>\u003c/tr>\u003c/thead>\n      \u003ctbody>\n        \u003ctr>\u003ctd>&lt;15m\u003c/td>\u003ctd>64\u003c/td>\u003ctd>60.3%\u003c/td>\u003ctd>2,400\u003c/td>\u003ctd>0.8x\u003c/td>\u003c/tr>\n        \u003ctr>\u003ctd>15-25m\u003c/td>\u003ctd>52\u003c/td>\u003ctd>39.1%\u003c/td>\u003ctd>9,800\u003c/td>\u003ctd>2.6x\u003c/td>\u003c/tr>\n        \u003ctr>\u003ctd>\u003cstrong>25-45m\u003c/strong>\u003c/td>\u003ctd>78\u003c/td>\u003ctd>\u003cstrong>37.4%\u003c/strong>\u003c/td>\u003ctd>\u003cstrong>12,420\u003c/strong>\u003c/td>\u003ctd>\u003cstrong>4.79x\u003c/strong>\u003c/td>\u003c/tr>\n        \u003ctr>\u003ctd>45-75m\u003c/td>\u003ctd>33\u003c/td>\u003ctd>59.9%\u003c/td>\u003ctd>1,032\u003c/td>\u003ctd>0.6x\u003c/td>\u003c/tr>\n      \u003c/tbody>\n    \u003c/table>\n  \u003c/div>\n  \u003cdiv class=\"card\">\n    \u003ch2>5-Lens Niche-Bending Plays\u003c/h2>\n    \u003cp class=\"muted\">1. Demand Floor (62.6% &gt;5K) | 2. Velocity Headroom | 3. L4 Competition Gap | 4. 25-45m Chaptered Build | 5. Lead Fit\u003c/p>\n  \u003c/div>\n\u003c/div>\n", "targets": ["cohort.error", "cohort.loading", "pulse.default", "voc.default"]}, "cohort.loading": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Cohort &lt;5K Failure Floor\u003c/h1>\u003cspan class=\"badge warn\">Computing\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box\">\n    \u003ch2>Bucketing Videos into Duration Cohorts...\u003c/h2>\n    \u003cp class=\"muted\">Computing % &lt; 5,000 views, cohort medians, and 5-Lens Niche-Bending scores.\u003c/p>\n    \u003cdiv class=\"actions\">\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"cohort.default\">Show Matrix\u003c/button>\n      \u003cbutton type=\"button\" data-go=\"cohort.empty\">Filter Too Narrow\u003c/button>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["cohort.default", "cohort.empty"]}, "cohort.empty": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Cohort &lt;5K Failure Floor\u003c/h1>\u003cspan class=\"badge\">Empty Cohort\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box\">\n    \u003ch2>Zero Videos Match Current Filter\u003c/h2>\n    \u003cp class=\"muted\">Widen the recency window or include both Global and Indonesia pools to populate duration brackets.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"cohort.default\">Reset Window\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["cohort.default"]}, "cohort.error": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Cohort &lt;5K Failure Floor\u003c/h1>\u003cspan class=\"badge bad\">Duration Missing\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box error\">\n    \u003ch2>Duration Metadata Missing on Flat Playlist Entries\u003c/h2>\n    \u003cp class=\"muted\">Some search results omitted duration_s. Apply historical 25-45m prior or re-fetch full metadata.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"cohort.recovery\">Fallback to 25-45m Prior\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["cohort.recovery"]}, "cohort.recovery": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Cohort &lt;5K Failure Floor\u003c/h1>\u003cspan class=\"badge warn\">Prior Applied\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box recovery\">\n    \u003ch2>Using Verified 25-45m Build-Along Prior\u003c/h2>\n    \u003cp class=\"muted\">Target 25-45m with 15-24 micro-chapters while full duration metadata refreshes.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"cohort.default\">Restore Full Cohort\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["cohort.default"]}, "graph.default": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\n    \u003ch1>Depth-2 Recursive Suggested Graph Explorer\u003c/h1>\n    \u003cdiv class=\"nav\">\n      \u003cbutton type=\"button\" data-go=\"pulse.default\">Back to Pulse\u003c/button>\n      \u003cbutton type=\"button\" data-go=\"voc.default\">Mine Discovered Video\u003c/button>\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"graph.loading\">Crawl Depth-2\u003c/button>\n      \u003cbutton type=\"button\" class=\"danger\" data-go=\"graph.error\">Simulate ytInitialData Miss\u003c/button>\n    \u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"card table-wrap\">\n    \u003ch2>ytInitialData Suggested Edges (Depth 2 | 6 Seeds | Branch 6)\u003c/h2>\n    \u003ctable>\n      \u003cthead>\u003ctr>\u003cth>Depth\u003c/th>\u003cth>Vel/d\u003c/th>\u003cth>Views\u003c/th>\u003cth>Channel\u003c/th>\u003cth>Watchlist\u003c/th>\u003cth>Title\u003c/th>\u003c/tr>\u003c/thead>\n      \u003ctbody>\n        \u003ctr>\u003ctd>D1\u003c/td>\u003ctd>3,150/d\u003c/td>\u003ctd>44,100\u003c/td>\u003ctd>WorkflowCraft\u003c/td>\u003ctd>\u003cspan class=\"badge good\">NEW CANDIDATE\u003c/span>\u003c/td>\u003ctd>Automate Invoice Audits Without Paid APIs\u003c/td>\u003c/tr>\n        \u003ctr>\u003ctd>D2\u003c/td>\u003ctd>1,820/d\u003c/td>\u003ctd>27,300\u003c/td>\u003ctd>OpsLab ID\u003c/td>\u003ctd>\u003cspan class=\"badge\">IN WATCHLIST\u003c/span>\u003c/td>\u003ctd>Cara Ganti Excel 5000 Baris Pakai Web App\u003c/td>\u003c/tr>\n      \u003c/tbody>\n    \u003c/table>\n  \u003c/div>\n\u003c/div>\n", "targets": ["graph.error", "graph.loading", "pulse.default", "voc.default"]}, "graph.loading": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Depth-2 Suggested Graph\u003c/h1>\u003cspan class=\"badge warn\">Crawling\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box\">\n    \u003ch2>Crawling Watch-Page ytInitialData (Depth 2)...\u003c/h2>\n    \u003cp class=\"muted\">Extracting lockupViewModel and compactVideoRenderer edges across 6 diverse outlier seeds.\u003c/p>\n    \u003cdiv class=\"actions\">\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"graph.default\">Render Edges\u003c/button>\n      \u003cbutton type=\"button\" data-go=\"graph.empty\">All Edges Filtered\u003c/button>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["graph.default", "graph.empty"]}, "graph.empty": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Depth-2 Suggested Graph\u003c/h1>\u003cspan class=\"badge\">No Relevant Edges\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box\">\n    \u003ch2>All Suggested Edges Filtered by Noise Pattern\u003c/h2>\n    \u003cp class=\"muted\">Relax REC_RELEVANT_PAT or pick broader outlier seeds to surface adjacent channels.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"graph.default\">Relax Noise Filter\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["graph.default"]}, "graph.error": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Depth-2 Suggested Graph\u003c/h1>\u003cspan class=\"badge bad\">Parser Miss\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box error\">\n    \u003ch2>ytInitialData Block Not Found in Watch HTML\u003c/h2>\n    \u003cp class=\"muted\">Watch page returned consent or stripped script tag. Switch to unpersonalized ytsearch fallback.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"graph.recovery\">Switch to ytsearch Fallback\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["graph.recovery"]}, "graph.recovery": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Depth-2 Suggested Graph\u003c/h1>\u003cspan class=\"badge warn\">Fallback Active\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box recovery\">\n    \u003ch2>Recovered via ytsearch12 Topic Expansion\u003c/h2>\n    \u003cp class=\"muted\">Populated 12 adjacent candidate videos from public search without watch-page HTML.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"graph.default\">Resume Graph\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["graph.default"]}, "voc.default": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\n    \u003ch1>6-Bucket VoC &amp; LEAD_INTENT Comment Miner\u003c/h1>\n    \u003cdiv class=\"nav\">\n      \u003cbutton type=\"button\" data-go=\"pulse.default\">Back to Pulse\u003c/button>\n      \u003cbutton type=\"button\" data-go=\"packaging.default\">Draft Title &amp; Hook\u003c/button>\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"voc.loading\">Fetch Comments\u003c/button>\n      \u003cbutton type=\"button\" class=\"danger\" data-go=\"voc.error\">Simulate Disabled Comments\u003c/button>\n    \u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"grid\">\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">LEAD_INTENT Density\u003c/p>\u003cdiv class=\"kpi\">23.7%\u003c/div>\u003cspan class=\"badge good\">High commercial signal\u003c/span>\u003c/div>\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">Top Blocker\u003c/p>\u003cdiv class=\"kpi\">34%\u003c/div>\u003cspan class=\"badge warn\">OBJECTION_BLOCKER\u003c/span>\u003c/div>\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">Competitor-Gap Asks\u003c/p>\u003cdiv class=\"kpi\">6\u003c/div>\u003cspan class=\"badge\">UNANSWERED_ASK\u003c/span>\u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"card\">\n    \u003ch2>Like-Weighted Bucket Breakdown (1 + likes)\u003c/h2>\n    \u003cul>\n      \u003cli>\u003cspan class=\"badge good\">LEAD_INTENT\u003c/span> (42 likes) \"Bisa bantu implementasi sistem invoice ini untuk tim finance kami?\"\u003c/li>\n      \u003cli>\u003cspan class=\"badge warn\">OBJECTION_BLOCKER\u003c/span> (31 likes) \"Kalau data kantor masuk AI publik, bagaimana keamanannya?\"\u003c/li>\n      \u003cli>\u003cspan class=\"badge\">WORKAROUND_PAIN\u003c/span> (19 likes) \"Selama ini masih copy paste manual dari 8 sheet Excel.\"\u003c/li>\n      \u003cli>\u003cspan class=\"badge\">UNANSWERED_ASK\u003c/span> (14 likes) \"Ada versi tanpa tool berbayar?\" [Competitor Gap]\u003c/li>\n      \u003cli>\u003cspan class=\"badge bad\">CORRECTION_FAILURE\u003c/span> (9 likes) \"Step di menit 20:25 terpotong, jadi error waktu dicoba.\"\u003c/li>\n      \u003cli>\u003cspan class=\"badge\">VERBATIM_VOC\u003c/span> (7 likes) \"Akhirnya ada yang bahas dari sudut pandang operasional kantor.\"\u003c/li>\n    \u003c/ul>\n  \u003c/div>\n\u003c/div>\n", "targets": ["packaging.default", "pulse.default", "voc.error", "voc.loading"]}, "voc.loading": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>6-Bucket VoC Miner\u003c/h1>\u003cspan class=\"badge warn\">Mining\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box\">\n    \u003ch2>Extracting &amp; Weighting Top Viewer Comments...\u003c/h2>\n    \u003cp class=\"muted\">Running yt-dlp --write-comments and classifying into 6 like-weighted VoC buckets.\u003c/p>\n    \u003cdiv class=\"actions\">\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"voc.default\">Classify 6 Buckets\u003c/button>\n      \u003cbutton type=\"button\" data-go=\"voc.empty\">Zero Comments Found\u003c/button>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["voc.default", "voc.empty"]}, "voc.empty": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>6-Bucket VoC Miner\u003c/h1>\u003cspan class=\"badge\">Empty\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box\">\n    \u003ch2>No Viewer Comments Found\u003c/h2>\n    \u003cp class=\"muted\">The selected video has zero public comments longer than 10 characters. Pick another breakout video.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"voc.default\">Select Another Outlier\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["voc.default"]}, "voc.error": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>6-Bucket VoC Miner\u003c/h1>\u003cspan class=\"badge bad\">Comments Disabled\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box error\">\n    \u003ch2>Comments Disabled on Target Video\u003c/h2>\n    \u003cp class=\"muted\">Owner disabled comments or info.json lacked comment payload. Fall back to Autocomplete L1-L4 demand.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"voc.recovery\">Use Autocomplete VoC\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["voc.recovery"]}, "voc.recovery": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>6-Bucket VoC Miner\u003c/h1>\u003cspan class=\"badge warn\">Autocomplete Fallback\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box recovery\">\n    \u003ch2>Recovered Demand Signals via Autocomplete Seeds\u003c/h2>\n    \u003cp class=\"muted\">Loaded 18 unpersonalized ID + EN search and browse questions as proxy VoC signals.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"voc.default\">Return to Comments\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["voc.default"]}, "packaging.default": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\n    \u003ch1>Packaging, Hook Linter &amp; Handoff\u003c/h1>\n    \u003cdiv class=\"nav\">\n      \u003cbutton type=\"button\" data-go=\"pulse.default\">Back to Pulse\u003c/button>\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"packaging.loading\">Run Bilingual Linter\u003c/button>\n      \u003cbutton type=\"button\" class=\"danger\" data-go=\"packaging.error\">Simulate Overlap Violation\u003c/button>\n    \u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"grid\">\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">Title + Thumb Score\u003c/p>\u003cdiv class=\"kpi\">96/100\u003c/div>\u003cspan class=\"badge good\">0 Word Overlap\u003c/span>\u003c/div>\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">Hook Verdict\u003c/p>\u003cdiv class=\"kpi\">78 STRONG\u003c/div>\u003cspan class=\"badge good\">Formula: The Ceiling\u003c/span>\u003c/div>\n    \u003cdiv class=\"card\">\u003cp class=\"muted\">Transcript Pacing\u003c/p>\u003cdiv class=\"kpi\">TIGHT\u003c/div>\u003cspan class=\"badge good\">Proof at 12.0s | 4 Pivots\u003c/span>\u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"card\">\n    \u003ch2>Winning Pair (Ship Gate)\u003c/h2>\n    \u003cp>\u003cstrong>Title (47 chars):\u003c/strong> Excel Mentok 5.000 Baris? Pindah ke App Ini\u003c/p>\n    \u003cp>\u003cstrong>Thumbnail (3 words):\u003c/strong> NO MORE CRASH\u003c/p>\n    \u003cp>\u003cstrong>Hook (0-15s):\u003c/strong> Spreadsheet kamu sering crash di 5.000 baris dan rugi 4 jam? Ini cara pindahnya dalam 15 menit.\u003c/p>\n  \u003c/div>\n\u003c/div>\n", "targets": ["packaging.error", "packaging.loading", "pulse.default"]}, "packaging.loading": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Packaging &amp; Hook Linter\u003c/h1>\u003cspan class=\"badge warn\">Linting\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box\">\n    \u003ch2>Checking Bilingual EN/ID Packaging &amp; Hook Score...\u003c/h2>\n    \u003cp class=\"muted\">Validating 60-char desktop / 40-char mobile cuts, zero word overlap, and 5-property weakest-link hook score.\u003c/p>\n    \u003cdiv class=\"actions\">\n      \u003cbutton type=\"button\" class=\"primary\" data-go=\"packaging.default\">Show Lint Score\u003c/button>\n      \u003cbutton type=\"button\" data-go=\"packaging.empty\">Clear Draft\u003c/button>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["packaging.default", "packaging.empty"]}, "packaging.empty": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Packaging &amp; Hook Linter\u003c/h1>\u003cspan class=\"badge\">Empty Draft\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box\">\n    \u003ch2>No Title or Hook Draft Loaded\u003c/h2>\n    \u003cp class=\"muted\">Enter a bilingual title, thumbnail (max 3 words), and 0-15s spoken hook to run the ship gate.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"packaging.default\">Load Winner Template\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["packaging.default"]}, "packaging.error": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Packaging &amp; Hook Linter\u003c/h1>\u003cspan class=\"badge bad\">Gate Blocked\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box error\">\n    \u003ch2>Title-Thumbnail Word Overlap Detected\u003c/h2>\n    \u003cp class=\"muted\">Thumbnail \"EXCEL CRASH\" repeats \"Excel\" from the title. Swap thumbnail words to complement, not echo.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"packaging.recovery\">Auto-Deduplicate Thumb\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["packaging.recovery"]}, "packaging.recovery": {"body": "\u003cdiv class=\"shell\">\n  \u003cdiv class=\"topbar\">\u003ch1>Packaging &amp; Hook Linter\u003c/h1>\u003cspan class=\"badge warn\">Deduplicated\u003c/span>\u003c/div>\n  \u003cdiv class=\"state-box recovery\">\n    \u003ch2>Thumbnail Updated to Zero-Overlap Pair\u003c/h2>\n    \u003cp class=\"muted\">Replaced repeated word with \"NO MORE CRASH\" (3 words, 0 overlap with title). Ready for ship gate.\u003c/p>\n    \u003cdiv class=\"actions\">\u003cbutton type=\"button\" class=\"primary\" data-go=\"packaging.default\">Confirm Ship Gate\u003c/button>\u003c/div>\n  \u003c/div>\n\u003c/div>\n", "targets": ["packaging.default"]}}, "css": ":root {\n  --bg: #0f172a;\n  --surface: #1e293b;\n  --surface-alt: #162032;\n  --border: #334155;\n  --text: #f8fafc;\n  --muted: #94a3b8;\n  --accent: #38bdf8;\n  --good: #22c55e;\n  --warn: #f59e0b;\n  --bad: #ef4444;\n  --pad: 16px;\n}\n* { box-sizing: border-box; }\nbody {\n  margin: 0;\n  font-family: system-ui, -apple-system, sans-serif;\n  background: var(--bg);\n  color: var(--text);\n  line-height: 1.45;\n  padding: var(--pad);\n}\n.shell { max-width: 1200px; margin: 0 auto; display: grid; gap: 14px; }\n.topbar {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: space-between;\n  align-items: center;\n  gap: 10px;\n  padding-bottom: 12px;\n  border-bottom: 1px solid var(--border);\n}\n.topbar h1 { margin: 0; font-size: 18px; }\n.nav { display: flex; flex-wrap: wrap; gap: 6px; }\nbutton {\n  font: inherit;\n  min-height: 38px;\n  padding: 6px 12px;\n  border-radius: 6px;\n  border: 1px solid var(--border);\n  background: var(--surface);\n  color: var(--text);\n  cursor: pointer;\n  font-weight: 600;\n}\nbutton.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }\nbutton.danger { background: #3f181d; border-color: var(--bad); color: #fecaca; }\n.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }\n.card {\n  background: var(--surface);\n  border: 1px solid var(--border);\n  border-radius: 8px;\n  padding: 14px;\n}\n.card h2, .card h3 { margin: 0 0 8px; font-size: 15px; }\n.kpi { font-size: 24px; font-weight: 700; color: var(--accent); margin: 4px 0; }\n.muted { color: var(--muted); font-size: 13px; margin: 0; }\n.badge {\n  display: inline-block;\n  padding: 2px 8px;\n  border-radius: 999px;\n  font-size: 12px;\n  font-weight: 600;\n  border: 1px solid var(--border);\n  background: var(--surface-alt);\n}\n.badge.good { color: #86efac; border-color: #166534; }\n.badge.warn { color: #fde68a; border-color: #92400e; }\n.badge.bad { color: #fecaca; border-color: #991b1b; }\ntable { width: 100%; border-collapse: collapse; font-size: 13px; }\nth, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }\nth { color: var(--muted); }\n.table-wrap { overflow-x: auto; }\n.state-box {\n  background: var(--surface);\n  border: 1px dashed var(--border);\n  border-radius: 8px;\n  padding: 24px;\n  text-align: center;\n}\n.state-box.error { border-color: var(--bad); background: #2a1418; }\n.state-box.recovery { border-color: var(--warn); background: #261e10; }\n.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; justify-content: center; }\n.swatch-row { display: flex; flex-wrap: wrap; gap: 8px; }\n.swatch { width: 92px; padding: 8px; border-radius: 6px; border: 1px solid var(--border); font-size: 12px; }\n"}</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const board = JSON.parse($('inventory').textContent);
+const surface = document.querySelector('main'), plane = $('plane'), picker = $('index');
+const dialog = $('playback'), player = $('player');
+document.title = $('title').textContent = board.title;
+const frames = board.frames;
+const pages = new Map(board.pages.map(page => [page.id,page]));
+const frameIndex = new Map();
+let right = 0, bottom = 0;
+
+function saveJSON(name,data) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href),1000);
+}
+
+const experiments = board.experiments;
+const axes = new Map(), sliders = new Map();
+function configuration() {
+  const values = inputs => Object.fromEntries(Array.from(inputs, ([id,input]) => [id,input.value]));
+  return {axes:values(axes), parameters:values(sliders)};
+}
+function applyDesign(doc) {
+  if (!experiments || !doc?.documentElement) return;
+  const root = doc.documentElement;
+  for (const [id,input] of axes) root.setAttribute(`data-axis-${id}`,input.value);
+  for (const param of experiments.parameters)
+    root.style.setProperty(`--tune-${param.id}`,sliders.get(param.id).value + param.unit);
+}
+function setupExperiments() {
+  const {variants,parameters} = experiments;
+  const chooser = $('variant'), panel = $('mix');
+  chooser.hidden = $('tune').hidden = false;
+  variants.forEach((variant,i) => chooser.add(new Option(variant.name,i)));
+  const custom = new Option('Custom mix','custom'); custom.disabled = true; chooser.add(custom);
+  function refresh() {
+    const index = variants.findIndex(v => experiments.axes.every(a => v.values[a.id] === axes.get(a.id).value));
+    chooser.value = index < 0 ? 'custom' : String(index);
+    for (const frame of frames) if (frame.preview.hasAttribute('srcdoc')) applyDesign(frame.preview.contentDocument);
+  }
+  function addControl(title,input) {
+    const label = document.createElement('label');
+    label.append(title,input); panel.append(label);
+    return label;
+  }
+  for (const axis of experiments.axes) {
+    const input = document.createElement('select');
+    for (const option of axis.options) input.add(new Option(option,option));
+    axes.set(axis.id,input); addControl(axis.label,input); input.onchange = refresh;
+  }
+  for (const param of parameters) {
+    const input = document.createElement('input'), value = document.createElement('output');
+    Object.assign(input,{type:'range',min:param.min,max:param.max,step:param.step,value:param.value});
+    sliders.set(param.id,input); addControl(param.label,input).append(value);
+    value.textContent = input.value+param.unit;
+    input.oninput = () => {value.textContent = input.value+param.unit; refresh();};
+  }
+  chooser.onchange = () => {
+    for (const [id,input] of axes) input.value = variants[chooser.value].values[id];
+    refresh();
+  };
+  const reset = document.createElement('button'), save = document.createElement('button');
+  reset.textContent = 'Reset design'; save.textContent = 'Save mix';
+  reset.onclick = () => {
+    for (const param of parameters) {
+      const input = sliders.get(param.id);
+      input.value = param.value;
+      input.nextElementSibling.textContent = input.value+param.unit;
+    }
+    chooser.selectedIndex = 0; chooser.onchange();
+  };
+  save.onclick = () => saveJSON('design-mix.json',configuration());
+  panel.append(reset,save);
+  $('tune').onclick = () => {
+    panel.hidden = !panel.hidden;
+    $('tune').setAttribute('aria-expanded',String(!panel.hidden));
+    picker.onchange();
+  };
+  chooser.onchange();
+}
+function source(key) {
+  return `<!doctype html><html lang="${board.lang}"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'"><title>${key}</title><style>${board.css}</style><body>${board.scenes[key].body}</body></html>`;
+}
+const visible = new IntersectionObserver(changes => {
+  for (const {target,isIntersecting} of changes) {
+    const preview = target.firstElementChild;
+    if (isIntersecting) preview.srcdoc = source(target.dataset.key);
+    else preview.removeAttribute('srcdoc');
+  }
+}, {root:surface, rootMargin:'150px'});
+frames.forEach((frame,index) => {
+  const {key,view,x,y,width,height} = frame;
+  const [id,state] = key.split('.'), page = pages.get(id);
+  const box = document.createElement('div'), caption = document.createElement('span');
+  box.className = 'frame'; box.dataset.key = key; box.dataset.index = index;
+  box.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
+  const title = `${page.name} / ${state} · ${view}`;
+  caption.textContent = width <= 440 ? `${state} · ${view}` : title;
+  const preview = document.createElement('iframe');
+  preview.setAttribute('sandbox','allow-same-origin'); preview.tabIndex = -1; preview.inert = true;
+  preview.title = title; preview.width = width; preview.height = height;
+  box.append(preview,caption); plane.append(box);
+  preview.onload = () => {
+    if (preview.hasAttribute('srcdoc')) applyDesign(preview.contentDocument);
+  };
+  visible.observe(box);
+  picker.add(new Option(`${title} · ${page.role}`, index));
+  Object.assign(frame,{page,box,preview});
+  frameIndex.set(`${key}/${view}`,index);
+  right = Math.max(right,x+width); bottom = Math.max(bottom,y+height);
+});
+if (experiments) setupExperiments();
+let dx = 0, dy = 0, zoom = 1, active;
+function paint() {
+  plane.style.transform = `translate(${dx}px,${dy}px) scale(${zoom})`;
+  plane.style.setProperty('--ring',`${2/zoom}px`);
+  plane.style.setProperty('--label',`${14/zoom}px`);
+  $('scale').textContent = `${+(zoom*100).toFixed(1)}%`;
+}
+function fit() {
+  zoom = Math.max(.001, Math.min(1,(surface.clientWidth-48)/right,(surface.clientHeight-48)/bottom));
+  dx = (surface.clientWidth-right*zoom)/2; dy = (surface.clientHeight-bottom*zoom)/2; paint();
+}
+function select(index) {
+  active?.box.classList.remove('active');
+  active = frames[index]; picker.selectedIndex = Number(index); active.box.classList.add('active');
+  $('info').textContent = `${frames.length} frames · ${active.page.role} · ${active.page.route} · ${active.width} × ${active.height}`;
+}
+function center(scale) {
+  zoom = scale; dx = surface.clientWidth/2 - (active.x+active.width/2)*zoom;
+  dy = surface.clientHeight/2 - (active.y+active.height/2)*zoom; paint();
+}
+function adjust(factor) {
+  const z = Math.min(3,Math.max(.001,zoom*factor));
+  dx += (surface.clientWidth/2-dx)*(1-z/zoom); dy += (surface.clientHeight/2-dy)*(1-z/zoom);
+  zoom = z; paint();
+}
+select(frames.findIndex(f => f.key === board.entries[0])); fit();
+window.addEventListener('resize',fit);
+$('fit').onclick = fit; $('actual').onclick = () => center(1);
+$('plus').onclick = () => adjust(1.25); $('minus').onclick = () => adjust(.8);
+picker.onchange = () => {
+  select(picker.selectedIndex);
+  center(Math.max(.01,Math.min(1,(surface.clientWidth-32)/active.width,(surface.clientHeight-96)/active.height)));
+};
+surface.onkeydown = event => {
+  const step = {ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[event.key];
+  if (step) { event.preventDefault(); dx += step[0]; dy += step[1]; paint(); }
+  if (event.ctrlKey || event.metaKey) return;
+  if (event.key === '+' || event.key === '=') adjust(1.25);
+  if (event.key === '-') adjust(.8);
+  if (event.key === 'Enter') play();
+};
+surface.onwheel = event => {
+  if (event.ctrlKey || event.metaKey) return;
+  event.preventDefault(); const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? surface.clientHeight : 1;
+  dx -= event.deltaX*unit; dy -= event.deltaY*unit; paint();
+};
+let drag;
+surface.onpointerdown = event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,dx,dy,box:event.target.closest('.frame')};
+  surface.setPointerCapture(event.pointerId);
+};
+surface.onpointermove = event => {
+  if (event.pointerId !== drag?.id) return;
+  const x = event.clientX-drag.x, y = event.clientY-drag.y;
+  if (!drag.moved && Math.hypot(x,y)<5) return;
+  drag.moved = true; surface.classList.add('drag'); dx = drag.dx+x; dy = drag.dy+y; paint();
+};
+surface.onpointerup = event => {
+  if (event.pointerId === drag?.id && !drag.moved && drag.box) {select(drag.box.dataset.index); play();}
+};
+surface.onlostpointercapture = event => {
+  if (event.pointerId === drag?.id) {drag = null; surface.classList.remove('drag');}
+};
+function jumpButton(key, view, panel) {
+  const button = document.createElement('button');
+  button.textContent = key;
+  button.onclick = () => {
+    panel.close();
+    picker.selectedIndex = frameIndex.get(`${key}/${view || active.view}`);
+    picker.onchange(); play();
+  };
+  return button;
+}
+const flow = $('flow');
+$('map').onclick = () => flow.showModal();
+for (const key of board.entries) $('starts').append(jumpButton(key,null,flow));
+for (const {from,to,label} of board.flows) {
+  const row = document.createElement('div'), edge = document.createElement('span');
+  row.className = 'branch'; edge.className = 'edge'; edge.textContent = label;
+  row.append(jumpButton(from,null,flow),edge,jumpButton(to,null,flow)); $('links').append(row);
+}
+if (!board.flows.length) $('links').textContent = 'No transitions in this board.';
+
+function auditDocument(doc, mobile) {
+  const issues = [], root = doc.documentElement, view = doc.defaultView;
+  const ids = new Map();
+  for (const el of doc.querySelectorAll('[id]')) {
+    const id = el.getAttribute('id');
+    if (id) ids.set(id, (ids.get(id) || 0) + 1);
+  }
+  for (const [id, count] of ids) {
+    if (count > 1) issues.push('Duplicate id #' + CSS.escape(id) + ' on ' + count + ' elements. Use unique IDs and update references.');
+  }
+  if (root.scrollWidth > root.clientWidth) {
+    issues.push('Horizontal document overflow: ' + root.scrollWidth + 'px of content in a ' + root.clientWidth + 'px viewport. Check fixed widths and wrapping.');
+  }
+
+  // Locate the element without copying field values or other screen content into the report.
+  const location = el => {
+    let path = '';
+    for (let node = el; node; node = node.parentElement) {
+      const id = node.getAttribute('id');
+      if (ids.get(id) === 1) return '#' + CSS.escape(id) + path;
+      if (node === doc.body) return 'body' + path;
+      let index = 1;
+      for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) index++;
+      path = ' > ' + node.localName + ':nth-child(' + index + ')' + path;
+    }
+    return path;
+  };
+  const report = (el, message) => issues.push(location(el) + ': ' + message);
+  const styles = new Map();
+  const style = el => {
+    if (!styles.has(el)) styles.set(el, view.getComputedStyle(el));
+    return styles.get(el);
+  };
+  const visible = el => {
+    if (!el.getClientRects().length || style(el).visibility !== 'visible') return false;
+    if (el.matches(':disabled') || el.closest('[hidden],[inert],[aria-disabled="true" i],button:disabled')) return false;
+    for (let node = el; node; node = node.parentElement) {
+      const css = style(node);
+      if (css.opacity === '0' || css.contentVisibility === 'hidden' || css.clipPath === 'inset(50%)') return false;
+    }
+    return true;
+  };
+
+  // Look for naming text, not a field's current value or its list of options.
+  const hasText = (el, referenced = false) => {
+    if (!referenced && (el.matches('[hidden],[aria-hidden="true" i]') || style(el).display === 'none' || style(el).visibility !== 'visible')) return false;
+    if (el.getAttribute('aria-label')?.trim() || el.getAttribute('alt')?.trim()) return true;
+    if (el.matches('input,textarea,select,style,script,template')) return false;
+    for (const child of el.childNodes) {
+      if (child.nodeType === 3 && child.data.trim()) return true;
+      if (child.nodeType === 1 && hasText(child, referenced)) return true;
+    }
+    return false;
+  };
+  const named = (el, field) => {
+    // A directly referenced label can provide a name even when hidden.
+    const refs = el.getAttribute('aria-labelledby');
+    if (refs) for (const id of refs.trim().split(/\s+/)) {
+      const label = doc.getElementById(id);
+      if (label && hasText(label, true)) return true;
+    }
+    if (el.getAttribute('aria-label')?.trim()) return true;
+    if (el.labels) for (const label of el.labels) if (hasText(label)) return true;
+    if (el.matches('input')) {
+      if (el.type === 'image') return el.alt.trim();
+      if (el.type === 'submit' || el.type === 'reset') return !el.hasAttribute('value') || el.value.trim();
+      if (el.type === 'button') return el.value.trim();
+    }
+    return !field && hasText(el);
+  };
+
+  // Computed sRGB colors only. Composite alpha before linearizing the channels.
+  const rgb = color => {
+    const match = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(color);
+    return match && [+match[1], +match[2], +match[3], Number(match[4] ?? 1)];
+  };
+  const over = (front, back) => {
+    if (!front || front[3] === 1) return front;
+    if (!back || front[3] === 0) return back;
+    const channel = i => front[i] * front[3] + back[i] * (1 - front[3]);
+    return [channel(0), channel(1), channel(2), 1];
+  };
+  const luminance = color => {
+    const linear = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    return 0.2126 * linear(color[0] / 255) + 0.7152 * linear(color[1] / 255) + 0.0722 * linear(color[2] / 255);
+  };
+  const backgrounds = new Map();
+  const background = el => {
+    if (!el) return [255, 255, 255, 1]; // The viewer paints its iframes white.
+    if (backgrounds.has(el)) return backgrounds.get(el);
+    const css = style(el);
+    let color = css.backgroundImage === 'none' ? rgb(css.backgroundColor) : null;
+    if (color && color[3] < 1) color = over(color, background(el.parentElement));
+    backgrounds.set(el, color);
+    return color;
+  };
+  const contrast = el => {
+    const placeholder = el.matches(':placeholder-shown') && el.getAttribute('placeholder')?.trim();
+    const css = placeholder ? view.getComputedStyle(el, '::placeholder') : style(el);
+    const kind = placeholder ? 'Placeholder contrast' : 'Text contrast';
+    const bg = background(el), fg = rgb(css.color);
+    let uncertain = !bg || !fg || Number(css.opacity) < 1;
+    for (let node = el; node && !uncertain; node = node.parentElement) {
+      const layer = style(node);
+      uncertain = Number(layer.opacity) < 1 || layer.filter !== 'none' || layer.mixBlendMode !== 'normal';
+    }
+    if (uncertain) {
+      report(el, kind + ' not measured. Check gradients, images, color spaces and compositing manually.');
+      return;
+    }
+    const a = luminance(over(fg, bg)), b = luminance(bg);
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const size = parseFloat(css.fontSize);
+    const minimum = size >= 24 || (size >= 18.67 && Number(css.fontWeight) >= 700) ? 3 : 4.5;
+    if (ratio < minimum) report(el, kind + ' about ' + ratio.toFixed(2) + ':1. Aim for at least ' + minimum + ':1.');
+  };
+  const rendersText = el => {
+    if (el.matches('textarea,input')) {
+      if (el.matches(':placeholder-shown')) return el.getAttribute('placeholder')?.trim();
+      if (el.matches('input') && /^(checkbox|radio|range|color|image)$/.test(el.type)) return false;
+      return el.value.trim() || el.type === 'submit' || el.type === 'reset';
+    }
+    if (el.matches('select')) return el.selectedOptions.length > 0;
+    if (el.matches('option,optgroup')) return false;
+    for (const child of el.childNodes) if (child.nodeType === 3 && child.data.trim()) return true;
+    return false;
+  };
+
+  const widgets = new Set('button link checkbox radio switch tab menuitem menuitemcheckbox menuitemradio textbox searchbox combobox listbox slider spinbutton'.split(' '));
+  const largeEnough = rect => rect.width >= 44 && rect.height >= 44;
+  const largeLabel = label => visible(label) && largeEnough(label.getBoundingClientRect());
+  let mainHeading = false, previousLevel = 0;
+  for (const el of doc.querySelectorAll('body,body *')) {
+    const role = el.getAttribute('role');
+    const native = el.matches('button,a[href],input,select,textarea,details > summary:first-of-type');
+    const control = native || widgets.has(role);
+    const heading = el.matches('h1,h2,h3,h4,h5,h6,[role="heading"]');
+    const image = el.matches('img,input[type="image"]');
+    const text = rendersText(el);
+    if (!(control || heading || image || text || el.hasAttribute('tabindex')) || !visible(el)) continue;
+    if (el.closest('[aria-hidden="true" i]')) {
+      if (el.tabIndex >= 0) report(el, 'Keyboard focus reaches aria-hidden content. Remove aria-hidden or make the section inert.');
+      continue;
+    }
+    if (heading && !el.closest('dialog,[role="dialog"],[role="alertdialog"]')) {
+      const level = Number(el.getAttribute('aria-level') || el.localName.slice(1));
+      if (!Number.isInteger(level) || level < 1) report(el, 'Use a native heading or set a positive aria-level.');
+      else {
+        if (level === 1 && mainHeading) report(el, 'Keep one main h1 heading for the screen.');
+        if (level === 1) mainHeading = true;
+        if (previousLevel && level > previousLevel + 1) report(el, 'Heading skips from level ' + previousLevel + ' to ' + level + '. Check the outline.');
+        previousLevel = level;
+      }
+      if (!named(el, false)) report(el, 'Give this heading a descriptive name.');
+    }
+    if (image && !el.hasAttribute('alt')) report(el, 'Missing alt. Describe the image or use alt="" for decoration.');
+    if (el.tabIndex > 0) report(el, 'Remove positive tabindex and use document order for keyboard navigation.');
+    if (control) {
+      const field = el.matches('select,textarea') || (el.matches('input') && !/^(button|submit|reset|image|checkbox|radio|color|range)$/.test(el.type)) || /^(textbox|searchbox|combobox|listbox|slider|spinbutton)$/.test(role);
+      if (!named(el, field)) report(el, 'Missing accessible name. Add an associated label, button text or an ARIA label.');
+      if (el.tabIndex < 0) report(el, 'Outside the keyboard tab order. Check keyboard access or use a native control.');
+      else if (!native) report(el, 'Check keyboard activation. An ARIA role alone does not provide native control behavior.');
+      if (mobile) {
+        const rect = el.getBoundingClientRect();
+        if (!largeEnough(rect) && !Array.prototype.some.call(el.labels || [], largeLabel)) {
+          report(el, 'Touch target is ' + Math.floor(rect.width) + ' x ' + Math.floor(rect.height) + 'px. Aim for at least 44 x 44px.');
+        }
+        if (field && parseFloat(style(el).fontSize) < 16) report(el, 'Form text is ' + style(el).fontSize + '. Use at least 16px on mobile.');
+      }
+    }
+    if (text) contrast(el);
+  }
+  if (!mainHeading) issues.push('Document: add a visible h1 heading for this screen.');
+  return issues;
+}
+
+const report = $('report'), probe = $('probe');
+let run = 0;
+$('audit').onclick = () => {
+  const id = ++run, results = [];
+  report.showModal();
+  $('download').disabled = true;
+  $('results').replaceChildren();
+  function next() {
+    if (!report.open || id !== run) return;
+    const frame = frames[results.length];
+    if (!frame) {
+      probe.onload = null; probe.removeAttribute('srcdoc');
+      const issues = results.reduce((total,r) => total+r.findings.length,0);
+      $('progress').textContent = `${results.length} frames checked · ${issues} findings`;
+      $('download').disabled = false;
+      $('download').onclick = () => saveJSON('dom-audit.json',{design:configuration(),results});
+      return;
+    }
+    const {key,view,width,height} = frame;
+    $('progress').textContent = `Checking ${key} / ${view} (${results.length+1} of ${frames.length})`;
+    probe.width = width; probe.height = height;
+    probe.onload = async () => {
+      const doc = probe.contentDocument;
+      applyDesign(doc);
+      await doc.fonts.ready;
+      if (id !== run || !report.open) return;
+      const findings = auditDocument(doc,width <= 440);
+      results.push({key,view,findings});
+      if (findings.length) {
+        const item = document.createElement('li');
+        item.append(jumpButton(key,view,report),` ${view}: ${findings.join('; ')}`);
+        $('results').append(item);
+      }
+      next();
+    };
+    probe.srcdoc = source(key);
+  }
+  next();
+};
+report.onclose = () => {run++; probe.onload = null; probe.removeAttribute('srcdoc');};
+
+const session = new Map();
+function fields(root) {
+  return root.querySelectorAll('input[type="text"][name][data-store],input:not([type])[name][data-store],textarea[name][data-store],select:not([multiple])[name][data-store]');
+}
+function go(key) {
+  const scene = board.scenes[key];
+  $('current').textContent = `${key} · ${active.view}`;
+  player.onload = () => {
+    const doc = player.contentDocument;
+    applyDesign(doc);
+    for (const field of fields(doc)) if (session.has(field.name)) field.value = session.get(field.name);
+    for (const output of doc.querySelectorAll('[data-bind]')) {
+      if (session.has(output.dataset.bind)) output.textContent = session.get(output.dataset.bind);
+    }
+    function follow(event, control) {
+      event.preventDefault();
+      if (!scene.targets.includes(control.dataset.go)) return;
+      if (event.type === 'submit') for (const field of fields(control)) {
+        if (!field.matches(':disabled')) session.set(field.name,field.value);
+      }
+      if (control.hasAttribute('data-clear')) session.clear();
+      go(control.dataset.go);
+    }
+    doc.addEventListener('click',event => {
+      const button = event.target.closest('button[data-go]');
+      if (button) follow(event,button);
+    });
+    doc.addEventListener('submit',event => follow(event,event.target));
+    doc.addEventListener('keydown',event => {if (event.key === 'Escape') dialog.close();});
+    const heading = doc.querySelector('h1');
+    if (heading) {heading.tabIndex = -1; heading.focus({preventScroll:true});}
+  };
+  player.srcdoc = source(key);
+}
+function play() {
+  player.width = active.width; player.height = active.height;
+  session.clear(); dialog.showModal(); go(active.key);
+}
+$('play').onclick = play; $('reset').onclick = () => {session.clear(); go(active.key);};
+$('close').onclick = () => dialog.close();
+dialog.onclose = () => {session.clear(); player.onload = null; player.removeAttribute('srcdoc');};
+</script>
+</html>

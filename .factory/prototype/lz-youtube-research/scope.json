@@ -1,0 +1,32 @@
+[
+  {
+    "id": "pulse",
+    "role": "Strategist",
+    "route": "/pulse",
+    "states": ["default", "loading", "empty", "error", "recovery"]
+  },
+  {
+    "id": "cohort",
+    "role": "Strategist",
+    "route": "/cohort",
+    "states": ["default", "loading", "empty", "error", "recovery"]
+  },
+  {
+    "id": "graph",
+    "role": "Strategist",
+    "route": "/graph",
+    "states": ["default", "loading", "empty", "error", "recovery"]
+  },
+  {
+    "id": "voc",
+    "role": "Strategist",
+    "route": "/voc",
+    "states": ["default", "loading", "empty", "error", "recovery"]
+  },
+  {
+    "id": "packaging",
+    "role": "Producer",
+    "route": "/packaging",
+    "states": ["default", "loading", "empty", "error", "recovery"]
+  }
+]

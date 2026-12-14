@@ -14,7 +14,8 @@ flowchart LR
     B -->|>= 72 STRONG| C[Stage 2: 9-Beat Retention Script]
     C --> D[Stage 3: metrik_id.py Anti-Slop Gate]
     D -->|0 violations| E[Stage 4: script_pack.py]
-    E --> F[Chapters + Dead-Air + SUMBER Description]
+    E --> F[Chapters + Dead-Air + SUMBER]
+    F --> G[Stage 5: 5-7 Standalone Shorts]
 ```
 
 ## Features
@@ -23,6 +24,7 @@ flowchart LR
 - **Stage 2 (9-Beat Retention Architecture):** Enforces `[HOOK]` -> `[TURN]` -> `[STAKES]` -> `[OPEN LOOP]` -> `[BEAT + ON SCREEN + PROOF]` -> `[BUT-THEREFORE]` -> `[RE-HOOK]` -> `[PAYOFF]` -> `[SINGLE CLOSE]` with `150-160` wpm breath pacing.
 - **Stage 3 (Bahasa Indonesia Anti-Slop Gate):** Deterministic `metrik_id.py` CLI checking zero em/en-dashes, zero *penyangkalan antisipatif*, nominalization density (`<=1/100w`), translationese (*kalke*), stacked connectors (`<=3/100w`), cliche vocabulary, triplet/parallel lists, burstiness (`mean <= 24w`, `std >= 6.0w`), and `spoken-aku-kamu` vs `written-saya-kita` register.
 - **Stage 4 (Pre-Publish Packager):** Validates `00:00` chapters (`1.5-3.0m` cadence), flags SRT dead-air/retakes/fillers, and builds `SUMBER` citation blocks.
+- **Stage 5 (Long-to-Short Repurposing):** Extracts 5-7 clips passing the 45-second **Standalone Test** (`./references/long-to-short-repurpose.md`), pairing climax-led openers, 3 punchy beats, source timestamps, and a staggered weekly posting sequence.
 
 ## Quick Start
 

@@ -35,7 +35,6 @@ npx skills add lutfi-zain/lz-stacks --skill lz-tech-doc-architect
 npx skills add lutfi-zain/lz-stacks --skill lz-linkedin-carousel
 npx skills add lutfi-zain/lz-stacks --skill lz-visual-forge
 npx skills add lutfi-zain/lz-stacks --skill lz-content-engine
-npx skills add lutfi-zain/lz-stacks --skill lz-youtube-engine
 npx skills add lutfi-zain/lz-stacks --skill lz-skill-forge
 npx skills add lutfi-zain/lz-stacks --skill lz-quant-researcher
 npx skills add lutfi-zain/lz-stacks --skill lz-data-science-core
@@ -74,7 +73,6 @@ npx skills add lutfi-zain/lz-stacks --skill lz-technical-indicator-architect
 | [**lz-linkedin-carousel**](./skills/lz-linkedin-carousel/README.md) | High-engagement B2B LinkedIn PDF carousel copywriting and visual design system based on Notion, Stripe, and Elastic aesthetics. | `/skill:lz-linkedin-carousel` |
 | [**lz-visual-forge**](./skills/lz-visual-forge/README.md) | Programmatic visual content generator for social media graphics, carousels, covers, YouTube thumbnails, and pitch decks from React JSX code using Vercel Satori and Resvg. | `/skill:lz-visual-forge` |
 | [**lz-content-engine**](./skills/lz-content-engine/README.md) | Unified content creation and design engine for social media — LinkedIn, Twitter/X, and Instagram. Built around the 30-day playbook, visual systems, and platform playbooks. | `/skill:lz-content-engine` |
-| [**lz-youtube-engine**](./skills/lz-youtube-engine/README.md) | Unified YouTube pipeline — ideation (search vs browse), packaging (pairing principle), outlines (retention structure), and long-to-short repurposing. | `/skill:lz-youtube-engine` |
 | [**lz-skill-forge**](./skills/lz-skill-forge/README.md) | Meta-utility to discover repeated workflows across conversations and package them into standard, trigger-optimized agent skills. | `/skill:lz-skill-forge` |
 | [**lz-kairos-debugger**](./skills/lz-kairos-debugger/README.md) | Enterprise-grade AWS ECS/CloudWatch root-cause investigation — 11 mandatory rules from real incident feedback, adaptive RCA, digital forensics, change analysis, architectural tracing, and Mermaid sequence diagrams for Kairos (HIS/PAS/PAY) microservices. | `/skill:lz-kairos-debugger` |
 | [**lz-pr-review**](./skills/lz-pr-review/README.md) | Company-grade six-phase PR review with dynamic layer dispatching (DB, Backend, Frontend, Architecture, Security), parallel sub-agents, adversarial invariant probing, and visual reports. | `/lz-pr-review` |
@@ -112,7 +110,6 @@ npx skills add lutfi-zain/lz-stacks --skill lz-deployment-checklist-preparation
 npx skills add lutfi-zain/lz-stacks --skill lz-tech-doc-architect
 npx skills add lutfi-zain/lz-stacks --skill lz-linkedin-carousel
 npx skills add lutfi-zain/lz-stacks --skill lz-content-engine
-npx skills add lutfi-zain/lz-stacks --skill lz-youtube-engine
 npx skills add lutfi-zain/lz-stacks --skill lz-skill-forge
 npx skills add lutfi-zain/lz-stacks --skill lz-quant-researcher
 npx skills add lutfi-zain/lz-stacks --skill lz-data-science-core

@@ -24,6 +24,7 @@ npx skills add lutfi-zain/lz-stacks
 Or a single skill:
 
 ```bash
+npx skills add lutfi-zain/lz-stacks --skill lz-youtube-script
 npx skills add lutfi-zain/lz-stacks --skill lz-youtube-research
 npx skills add lutfi-zain/lz-stacks --skill lz-kibana-apm
 npx skills add lutfi-zain/lz-stacks --skill lz-jira-story-subtask
@@ -61,7 +62,8 @@ npx skills add lutfi-zain/lz-stacks --skill lz-technical-indicator-architect
 
 | Skill | Description | Command |
 | :--- | :--- | :--- |
-| [**lz-youtube-research**](./skills/lz-youtube-research/README.md) | Unified 6-engine YouTube research, outlier & baseline-breakout mining, cohort `<5K` failure-floor matrix, Depth-2 suggested graph crawler, 6-bucket VoC comment miner, bilingual packaging/hook linter, and standalone `file://` HTML Research Board (zero paid APIs/cookies). | `/skill:lz-youtube-research` |
+| [**lz-youtube-script**](./skills/lz-youtube-script/README.md) | Research-backed, Bahasa Indonesia-first engaging and anti-slop YouTube script pipeline consuming `packaging-brief.json` — 21+ bilingual hook scorer (`hookscore_id.py`), 9-beat retention & persistent visual world architecture, 9-rule Indonesian anti-slop gate (`metrik_id.py`), and chapters/dead-air/`SUMBER` packager (`script_pack.py`). | `/skill:lz-youtube-script` |
+| [**lz-youtube-research**](./skills/lz-youtube-research/README.md) | Unified 7-engine YouTube research, outlier & baseline-breakout mining, cohort `<5K` failure-floor matrix, Depth-2 suggested graph crawler, 6-bucket VoC comment miner, packaging research (title formula extractor, 2-set thumbnail harvester, bilingual pairing linter), and standalone `file://` HTML Research Board (zero paid APIs/cookies). | `/skill:lz-youtube-research` |
 | [**lz-daily-journal**](./skills/lz-daily-journal/README.md) | OKF v0.2 multi-file daily journal from Orca and native agent session histories, with interactive location/source/period choices and a zero-dependency Python FTS5 + TF-IDF search CLI and browser UI. | `/skill:lz-daily-journal` |
 | [**lz-kibana-apm**](./skills/lz-kibana-apm/README.md) | Kibana and Elastic APM forensic investigation skill & zero-dependency CLI (`_query` ES|QL & `_search` DSL) — supports end-to-end distributed tracing ("hulu ke hilir"), multi-criteria trace search, and APM event/error/latency analysis. | `/skill:lz-kibana-apm` |
 | [**lz-jira-story-subtask**](./skills/lz-jira-story-subtask/README.md) | Structured Jira Story and Subtask Development creator for Siloam Kairos (`KAIR`) via `mcp-atlassian` — supports new Story + breakdown (Mode A) and attaching subtasks to existing Stories (Mode B) with bracket hygiene and verified custom fields. | `/skill:lz-jira-story-subtask` |
@@ -100,6 +102,7 @@ npx skills add lutfi-zain/lz-stacks
 ### 2. Specific Skill Installation
 
 ```bash
+npx skills add lutfi-zain/lz-stacks --skill lz-youtube-script
 npx skills add lutfi-zain/lz-stacks --skill lz-youtube-research
 npx skills add lutfi-zain/lz-stacks --skill lz-kibana-apm
 npx skills add lutfi-zain/lz-stacks --skill lz-jira-story-subtask

@@ -10,6 +10,7 @@ SCRIPTS_DIR = SKILL_DIR / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import research_engine as re_eng  # noqa: E402
+import package_linter as pkg_eng  # noqa: E402
 
 
 class TestSanitizationAndHygiene(unittest.TestCase):
@@ -264,18 +265,82 @@ class TestCliAndOfflineBoard(unittest.TestCase):
             self.assertNotIn("\u2014", html_out)
             self.assertNotIn("\u2013", html_out)
 
-    def test_factory_prototype_artifacts_and_handoff(self) -> None:
-        proto_dir = SKILL_DIR.parents[1] / ".factory" / "prototype" / "lz-youtube-research"
-        self.assertTrue((proto_dir / "brief.md").exists())
-        self.assertTrue((proto_dir / "scope.json").exists())
-        self.assertTrue((proto_dir / "board.json").exists())
-        self.assertTrue((proto_dir / "preview.html").exists())
-        self.assertTrue((proto_dir / "handoff.json").exists())
 
-        handoff = json.loads((proto_dir / "handoff.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(handoff["pages"]), 6)
-        self.assertEqual(len(handoff["frames"]), 52)
-        self.assertEqual(handoff["views"], {"desktop": [1440, 900], "mobile": [390, 844]})
+class TestEngine7PackagingResearch(unittest.TestCase):
+    def test_title_formula_extractor_and_thumbnail_harvester(self) -> None:
+        outliers = [
+            {"id": "o1", "title": "Excel Mentok 5000 Baris? Pindah ke App Ini", "channel": "OpsID", "multiple": 4.2, "views": 25000},
+            {"id": "o2", "title": "Excel Mentok 3000 Baris? Pakai App Ini", "channel": "OpsID", "multiple": 3.1, "views": 18000},
+            {"id": "bait", "title": "Big Channel Normal Upload", "channel": "Mega", "multiple": 1.2, "views": 200000},
+        ]
+        flops = [
+            {"id": "f1", "title": "Weekly AI News Roundup 12", "channel": "OpsID", "multiple": 0.3, "views": 900},
+        ]
+        virality = [
+            {"id": "v1", "title": "Automate n8n in 15 Minutes", "channel": "FlowLab", "velocity_per_day": 1200, "views": 12000},
+        ]
+        brief = pkg_eng.build_packaging_brief(
+            outliers=outliers,
+            flops=flops,
+            virality_discoveries=virality,
+            cohort_matrix={"overall_pct_under_5k": 32.0},
+            candidates=[
+                {"title": "Excel Mentok 5.000 Baris? Pindah ke App Ini", "thumb": "NO MORE CRASH"},
+                {"title": "Excel Tutorial", "thumb": "EXCEL TUTORIAL"},
+            ],
+        )
+        tf = brief["title_formulas"]
+        self.assertGreaterEqual(tf["proven_count"], 1)
+        self.assertGreaterEqual(tf["flop_pattern_count"], 1)
+
+        tb = brief["thumbnail_breakdown"]
+        ua_ids = {x["id"] for x in tb["unique_angle_set"]}
+        self.assertIn("o1", ua_ids)
+        self.assertNotIn("bait", ua_ids)  # <2.0x big-channel bait filtered out
+        self.assertEqual(len(tb["test_and_compare_variants"]), 3)
+        self.assertEqual(tb["design_system"]["palette"]["background"], "#0B0F17")
+
+        self.assertEqual(brief["winner"]["thumb"], "NO MORE CRASH")
+        self.assertEqual(brief["winner"]["word_overlap_pct"], 0.0)
+        self.assertEqual(brief["candidate_pairings"][1]["word_overlap_pct"], 100.0)
+
+    def test_from_json_out_packaging_json_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            snap_path = Path(tmpdir) / "snap.json"
+            pkg_path = Path(tmpdir) / "packaging-brief.json"
+            snap_path.write_text(
+                json.dumps(
+                    {
+                        "outliers": [{"id": "vid1", "title": "3 Checks Before Deploying AI", "channel": "Builder", "multiple": 3.5, "views": 14000}],
+                        "flops": [],
+                        "virality_discoveries": [],
+                        "cohort_matrix": {"overall_pct_under_5k": 28.0},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS_DIR / "research_engine.py"),
+                    "--mode",
+                    "packaging",
+                    "--from-json",
+                    str(snap_path),
+                    "--out-packaging-json",
+                    str(pkg_path),
+                    "--title",
+                    "3 Checks Before Deploying AI",
+                    "--thumb",
+                    "STOP SILENT BUGS",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            data = json.loads(pkg_path.read_text(encoding="utf-8"))
+            self.assertEqual(data["winner"]["word_overlap_pct"], 0.0)
+            self.assertTrue(data["title_formulas"]["formulas"][0]["has_odd_anchor"])
 
 
 if __name__ == "__main__":

@@ -31,6 +31,9 @@ from typing import Any
 
 WIB = dt.timezone(dt.timedelta(hours=7))
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import package_linter as pkg_eng  # noqa: E402
 DEFAULT_HOOKS_PATH = HERE.parent / "assets" / "hooks.json"
 
 # ---------------------------------------------------------------------------
@@ -1343,6 +1346,7 @@ def render_markdown(
     stale_channels: list[dict[str, Any]],
     recursive_hits: list[dict[str, Any]],
     autocomplete_results: list[dict[str, Any]],
+    packaging_brief: dict[str, Any] | None = None,
 ) -> str:
     active_count = sum(1 for c in channel_results if c.get("status") == "active")
     lines = [
@@ -1380,6 +1384,9 @@ def render_markdown(
             for q in (rep.get("questions") or rep.get("top_comments") or [])[:5]:
                 lines.append(f"- [{q.get('bucket', 'VOC')}] ({q.get('likes', 0)} likes) \"{q.get('text', '')}\"")
 
+    if packaging_brief:
+        lines += ["", pkg_eng.render_packaging_markdown(packaging_brief)]
+
     return sanitize_dashes("\n".join(lines)) + "\n"
 
 
@@ -1388,12 +1395,13 @@ def render_markdown(
 # ---------------------------------------------------------------------------
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="lz-youtube-research 6-Engine Research & Mining CLI")
-    parser.add_argument("--mode", choices=["full", "autocomplete", "watchlist", "virality", "cohort", "recursive", "comments", "pacing", "package"], default="full")
+    parser = argparse.ArgumentParser(description="lz-youtube-research 7-Engine Research & Packaging CLI")
+    parser.add_argument("--mode", choices=["full", "autocomplete", "watchlist", "virality", "cohort", "recursive", "comments", "pacing", "package", "packaging"], default="full")
     parser.add_argument("--watchlist", help="Path to watchlist JSON")
-    parser.add_argument("--from-json", help="Render --out-html or --out-md from an existing JSON snapshot")
+    parser.add_argument("--from-json", help="Render --out-html, --out-md, or --out-packaging-json from an existing JSON snapshot")
     parser.add_argument("--out-md", help="Output markdown report path")
     parser.add_argument("--out-json", help="Output JSON snapshot path")
+    parser.add_argument("--out-packaging-json", help="Output deterministic packaging-brief.json for lz-youtube-script")
     parser.add_argument("--out-html", help="Output standalone file:// HTML Research Board path")
     parser.add_argument("--max-stale-days", type=int, default=45)
     parser.add_argument("--window-days", type=int, default=45)
@@ -1414,16 +1422,30 @@ def main() -> None:
 
     if args.from_json:
         snap = json.loads(Path(args.from_json).read_text(encoding="utf-8"))
+        if args.mode == "packaging" or args.out_packaging_json:
+            cands = [{"title": args.title, "thumb": args.thumb or ""}] if args.title else []
+            brief = pkg_eng.build_packaging_brief(
+                outliers=snap.get("outliers", []),
+                flops=snap.get("flops", []),
+                virality_discoveries=snap.get("virality_discoveries", []),
+                cohort_matrix=snap.get("cohort_matrix", {}),
+                candidates=cands,
+            )
+            if args.out_packaging_json:
+                Path(args.out_packaging_json).parent.mkdir(parents=True, exist_ok=True)
+                Path(args.out_packaging_json).write_text(json.dumps(brief, indent=2, ensure_ascii=False), encoding="utf-8")
+            if args.mode == "packaging":
+                print(json.dumps(brief, indent=2, ensure_ascii=False))
         if args.out_html:
             Path(args.out_html).parent.mkdir(parents=True, exist_ok=True)
             Path(args.out_html).write_text(render_research_board_html(snap), encoding="utf-8")
             print(f"OK: rendered HTML board -> {args.out_html}")
         return
 
-    if args.mode == "package":
+    if args.mode in ("package", "packaging"):
         res: dict[str, Any] = {}
         if args.title:
-            res["packaging"] = lint_packaging(args.title, args.thumb)
+            res["packaging"] = pkg_eng.lint_pairing(args.title, args.thumb)
         if args.hook:
             res["hook"] = score_hook(args.hook)
         print(json.dumps(sanitize_obj(res), indent=2, ensure_ascii=False))
@@ -1518,6 +1540,12 @@ def main() -> None:
         )
 
     ac_results = mine_autocomplete_seeds(ac_seeds) if args.mode == "full" and ac_seeds else []
+    packaging_brief = pkg_eng.build_packaging_brief(
+        outliers=outliers[:60],
+        flops=flops[:40],
+        virality_discoveries=virality_discoveries[:40],
+        cohort_matrix=cohort_matrix,
+    )
 
     snapshot = sanitize_obj(
         {
@@ -1534,17 +1562,22 @@ def main() -> None:
             "recursive_discoveries": recursive_hits[:40],
             "recursive_channel_candidates": recursive_cands[:20],
             "autocomplete_results": ac_results[:60],
+            "packaging_brief": packaging_brief,
         }
     )
 
     if args.out_json:
         Path(args.out_json).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out_json).write_text(json.dumps(snapshot, indent=2, ensure_ascii=False), encoding="utf-8")
+    if args.out_packaging_json:
+        Path(args.out_packaging_json).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out_packaging_json).write_text(json.dumps(packaging_brief, indent=2, ensure_ascii=False), encoding="utf-8")
     if args.out_md:
         Path(args.out_md).parent.mkdir(parents=True, exist_ok=True)
         md_text = render_markdown(
             date_wib, ch_results, outliers, breakouts, flops, virality_discoveries,
             cohort_matrix, niche_matrix, comment_reports, stale_channels, recursive_hits, ac_results,
+            packaging_brief=packaging_brief,
         )
         Path(args.out_md).write_text(md_text, encoding="utf-8")
     if args.out_html:

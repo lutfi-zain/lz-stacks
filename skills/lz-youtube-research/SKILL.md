@@ -1,19 +1,20 @@
 ---
 name: lz-youtube-research
 description: >
-  Unified 6-engine YouTube research, outlier mining, VoC comment demand analysis,
-  and bilingual packaging linter using zero paid API keys and zero logged-in cookies.
+  Unified 7-engine YouTube research, outlier mining, VoC comment demand analysis,
+  and packaging research (thumbnail & title formula extractor, 2-set visual breakdown,
+  bilingual pairing linter) using zero paid API keys and zero logged-in cookies.
   Use when asked to "run youtube research", "find viral videos", "check outlier channels",
   "mine youtube comments", "cohort failure floor", "niche bending", "youtube autocomplete",
-  "lint youtube title", or "score youtube hook".
+  "lint youtube title", "thumbnail brief", or "extract title formulas".
 license: MIT
 metadata:
   references: "Jakeschincariol/youtube-agent-skill, ScrapeCreators/social-media-research-skills, TubeLabHQ/youtube-research-skills, Mohcen56/ytb-research-skills"
 ---
 
-# YouTube 6-Engine Research & Mining Toolkit
+# YouTube 7-Engine Research & Packaging Toolkit
 
-Zero-cost, unpersonalized YouTube intelligence pipeline combining 6 research engines and a standalone `file://` HTML Research Board generator.
+Zero-cost, unpersonalized YouTube intelligence pipeline combining 7 research & packaging engines and a standalone `file://` HTML Research Board generator.
 
 ## When to Use
 
@@ -23,6 +24,7 @@ Zero-cost, unpersonalized YouTube intelligence pipeline combining 6 research eng
 - Evaluating topic risk via Cohort `<5K` Failure-Floor duration brackets and the 5-Lens Niche-Bending Matrix.
 - Crawling Depth-2 suggested video graphs (`ytInitialData`) and mining 6-Bucket like-weighted VoC comments (`LEAD_INTENT`, `OBJECTION_BLOCKER`, `WORKAROUND_PAIN`, `UNANSWERED_ASK`, `CORRECTION_FAILURE`, `VERBATIM_VOC`).
 - Auditing breakout transcript pacing and linting bilingual EN/ID title-thumbnail pairings and spoken hooks.
+- Extracting slot-marked title formulas (`[PROVEN IN NICHE]` vs `[UNTESTED BEND]`), harvesting Unique Angle vs Familiar Problem outlier thumbnails, and outputting `packaging-brief.json` for `lz-youtube-script`.
 
 ## Inputs
 
@@ -42,10 +44,11 @@ Zero-cost, unpersonalized YouTube intelligence pipeline combining 6 research eng
 3. **Engine 3 (Topic Virality, Cohort `<5K` Floor & 5-Lens Matrix):** Run `--mode cohort` or `--mode virality` to group results into `<15m`, `15-25m`, `25-45m`, `45-75m`, `75m+` brackets, compute `% < 5K views`, and generate Niche-Bending plays.
 4. **Engine 4 (Depth-2 Recursive Suggested Graph):** Run `--mode recursive` (`--recursive-depth 2 --recursive-seeds 6 --recursive-branch 6`) to parse `lockupViewModel` and `compactVideoRenderer` from `ytInitialData`.
 5. **Engine 5 (6-Bucket Like-Weighted VoC Miner):** Run `--mode comments --url <video>` to weight comments by `1 + likes` across all 6 VoC buckets and compute `lead_density_pct`.
-6. **Engine 6 (Transcript Pacing & Bilingual Packaging Linter):** Run `--mode pacing --video-id <id>` and `--mode package --title "..." --thumb "..." --hook "..."` using `./assets/hooks.json`.
-7. **Full Run + Offline Board:**
+6. **Engine 6 (Transcript Pacing & Hook Scorer):** Run `--mode pacing --video-id <id>` and `--mode package --hook "..."` using `./assets/hooks.json`.
+7. **Engine 7 (YouTube Packaging Research: Thumbnail & Title):** Run `--mode packaging --from-json ./snapshot.json --out-packaging-json ./packaging-brief.json` (or `python3 ./scripts/package_linter.py`) to extract slot-marked title formulas, harvest 2-set outlier thumbnails with a 3-variant Architectural Dark Editorial (`#0B0F17`) Test & Compare brief, and score up to 10 bilingual title-thumbnail pairings (`0%` word overlap, `<=40ch` mobile, `<=60ch` desktop, `<=4` thumb words).
+8. **Full Run + Offline Board + Packaging Brief:**
    ```bash
-   python3 ./scripts/research_engine.py --mode full --watchlist ./assets/watchlist.sample.json --out-md ./digest.md --out-json ./snapshot.json --out-html ./board.html
+   python3 ./scripts/research_engine.py --mode full --watchlist ./assets/watchlist.sample.json --out-md ./digest.md --out-json ./snapshot.json --out-packaging-json ./packaging-brief.json --out-html ./board.html
    ```
 
 ## Critical Rules
@@ -61,4 +64,5 @@ Zero-cost, unpersonalized YouTube intelligence pipeline combining 6 research eng
 - `./references/cli-reference.md` - CLI modes, flags, and usage examples
 - `./assets/hooks.json` - 21 bilingual EN/ID hook formulas
 - `./assets/watchlist.sample.json` - Clean sample watchlist configuration
-- `./scripts/research_engine.py` - Unified 6-engine Python CLI and HTML board renderer
+- `./scripts/research_engine.py` - Unified 7-engine Python CLI and HTML board renderer
+- `./scripts/package_linter.py` - Engine 7 standalone packaging research, thumbnail harvester & pairing linter

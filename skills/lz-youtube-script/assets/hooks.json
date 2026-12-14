@@ -1,0 +1,27 @@
+{
+  "version": "2.1",
+  "note": "21+ bilingual (ID-first + EN) hook formulas for 0-15s (<=40 words). Confirm the click, open an unresolved loop, and prove the payoff exists.",
+  "hooks": [
+    {"id": "contrarian-flip", "name": "Contrarian Flip", "shape": "State accepted advice, then flip it with evidence.", "match": ["\\b(semua orang|kebanyakan|padahal|ternyata salah|everyone says|is wrong)\\b"]},
+    {"id": "hype-debunk-montage", "name": "Multi-Title Hype Debunk Montage", "shape": "Stack 2-3 hyped claims from thumbnails, then show why they fail in real ops.", "match": ["\\b(katanya|klaim|padahal aslinya|hype|debunk|ternyata bohong)\\b"]},
+    {"id": "then-vs-now-12s", "name": "Then-vs-Now 12s", "shape": "Show the old broken baseline vs the current working state in under 12 seconds.", "match": ["\\b(dulu|sebelumnya|sekarang|before|after|12 detik|12s)\\b"]},
+    {"id": "symptom-blocker-first", "name": "Symptom / Blocker First", "shape": "Lead with the exact operational pain or privacy/cost blocker from VoC.", "match": ["\\b(bocor|crash|macet|lambat|mentok|takut|ribet|error|gagal|rugi)\\b"]},
+    {"id": "specific-number-proof", "name": "Specific Number / Failure Proof", "shape": "Anchor with an exact failure count, row limit, or benchmark result.", "match": ["\\b\\d+[.,]?\\d*\\s?(%|x|baris|rows|jam|menit|detik|tes|tests|k|m)\\b"]},
+    {"id": "the-statistic", "name": "The Statistic", "shape": "Flat verifiable number plus immediate consequence.", "match": ["\\b\\d+(\\.\\d+)?\\s?%", "\\b\\d+ (dari|out of|in) \\d+\\b"]},
+    {"id": "someone-elses-result", "name": "Someone Else's Result", "shape": "Named channel or team outcome, then the mechanism.", "match": ["\\b(tim|channel|kreator|went from|naik dari|tembus)\\b"]},
+    {"id": "the-mistake", "name": "The Mistake", "shape": "Name the error the viewer is making right now.", "match": ["\\b(jangan|berhenti|kesalahan|keliru|stop doing|mistake)\\b"]},
+    {"id": "the-reveal", "name": "The Reveal", "shape": "Promise a concrete artifact on screen and show it inside 17s.", "match": ["\\b(di layar|saya tunjukkan|aku tunjukin|ini dia|on screen|here is)\\b"]},
+    {"id": "the-superlative", "name": "The Superlative", "shape": "Single fastest, safest, or worst failure mode with proof.", "match": ["\\b(paling cepat|paling aman|satu-satunya|terburuk|the fastest|the only)\\b"]},
+    {"id": "the-clock", "name": "The Clock", "shape": "Bound the payoff in exact minutes or seconds.", "match": ["\\b(dalam|kurang dari|cukup) \\d+ (detik|menit|jam)\\b", "\\bin \\d+ (seconds|minutes)\\b"]},
+    {"id": "i-tried-it", "name": "I Tried It", "shape": "First-person experiment with stated time/cost.", "match": ["\\b(aku coba|saya coba|kami uji|selama \\d+ (hari|minggu|bulan)|I tried|I tested)\\b"]},
+    {"id": "the-question", "name": "The Question", "shape": "Exact viewer search question from VoC.", "match": ["^(kenapa|gimana|bagaimana|apa|kapan|apakah|why|how|what)\\b", "\\?"]},
+    {"id": "the-warning", "name": "The Warning", "shape": "Call out a hidden security, cost, or compliance trap.", "match": ["\\b(hati-hati|awas|bahaya|risiko|sebelum kamu|warning|careful)\\b"]},
+    {"id": "the-teardown", "name": "The Teardown", "shape": "Live audit of a real workflow or landing page.", "match": ["\\b(bedah|audit|bongkar|teardown|dissect)\\b"]},
+    {"id": "the-benchmark", "name": "The Benchmark", "shape": "Test N options against one strict rubric.", "match": ["\\b(uji|bandingkan|tested|benchmarked) \\d+\\b", "\\bvs\\b"]},
+    {"id": "the-ceiling", "name": "The Ceiling", "shape": "Exact scale threshold where a popular tool locks up.", "match": ["\\b(mentok|batas|ceiling|breaks at|rusak di)\\b"]},
+    {"id": "the-constraint", "name": "The Constraint", "shape": "Full outcome under zero paid API or strict offline constraint.", "match": ["\\b(tanpa|gratis|nol rupiah|zero|free|offline)\\b"]},
+    {"id": "the-gap", "name": "The Gap", "shape": "What mainstream tutorials skip in production.", "match": ["\\b(jarang dibahas|yang dilewati|nobody shows|production)\\b"]},
+    {"id": "the-translation", "name": "The Translation", "shape": "Translate jargon into everyday operational symptom.", "match": ["\\b(artinya|sebenarnya|sederhananya|instead of)\\b"]},
+    {"id": "the-blueprint", "name": "The Blueprint", "shape": "Exact table/screen/step count before building.", "match": ["\\b(arsitektur|skema|sistem|alurnya|blueprint)\\b"]}
+  ]
+}

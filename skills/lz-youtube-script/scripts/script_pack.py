@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -25,43 +26,120 @@ REQUIRED_BEAT_TAGS = [
 RAW_VIEWS_SPOKEN_PAT = re.compile(r"\b\d[\d.,]*\s*(?:k|m|rb|ribu|juta)?\s*(?:views|penonton|tayangan)\b", re.I)
 SOFT_SELL_PAT = re.compile(r"\b(hubungi kami|order sekarang|pesan jasa|link di bio untuk jasa|promo terbatas|diskon spesial)\b", re.I)
 FILLER_SPOKEN_PAT = re.compile(r"\b(uh+|um+|eh+|anu|apa namanya|gitu lho|pokoknya)\b", re.I)
+LOOP_TAG = re.compile(r"\[LOOP-(OPEN|CLOSE):([a-z0-9_-]+)\]", re.I | re.ASCII)
+CUE = re.compile(r"\[[^\]\n]*\]")
+SPOKEN_TOKEN = re.compile(CUE.pattern + r"|[^\W_]+(?:[-'’][^\W_]+)*")
+LEGACY_WORD = re.compile(r"[a-zA-Z0-9'-]+")
+LoopEvent = tuple[str, str, int]
 
 
 def sanitize_dashes(text: str) -> str:
     return (text or "").replace("\u2014", "-").replace("\u2013", "-")
 
 
+def _read_narration(text: str) -> tuple[list[tuple[int, str, int]], list[LoopEvent], int]:
+    """Collect spoken lines and the number of words preceding each named cue."""
+    tagged = LOOP_TAG.search(text) is not None
+    spoken_lines = []
+    events = []
+    total = 0
+    for idx, line in enumerate(text.splitlines(), start=1):
+        line = line.strip()
+        if not line or line.startswith(("#", "---", "- **")):
+            continue
+        if tagged:
+            line_words = 0
+            for token in SPOKEN_TOKEN.finditer(line):
+                value = token.group()
+                if not value.startswith("["):
+                    line_words += 1
+                elif loop := LOOP_TAG.fullmatch(value):
+                    action, loop_id = loop.groups()
+                    events.append((action.lower(), loop_id.lower(), total + line_words))
+            line = CUE.sub(" ", line).strip()
+        else:
+            # Legacy beat sheets treat any line starting with a cue as production notes.
+            if line.startswith("["):
+                continue
+            line_words = len(LEGACY_WORD.findall(line))
+        if line_words:
+            spoken_lines.append((idx, line, line_words))
+            total += line_words
+    return spoken_lines, events, total
+
+
+def _loop_report(events: list[LoopEvent], total: int) -> dict[str, Any]:
+    opened = []
+    closed = []
+    outstanding: Counter[str] = Counter()
+    orphans = []
+    macro_offsets = []
+    for action, loop_id, offset in events:
+        if action == "open":
+            opened.append(loop_id)
+            outstanding[loop_id] += 1
+        else:
+            closed.append(loop_id)
+            if outstanding[loop_id] == 0:
+                orphans.append(loop_id)
+            else:
+                outstanding[loop_id] -= 1
+                if loop_id == "macro":
+                    macro_offsets.append(offset)
+
+    unclosed = list(outstanding.elements())
+    first_macro_close = min(macro_offsets, default=None)
+    early = first_macro_close is not None and (total == 0 or 10 * first_macro_close < 7 * total)
+    issues = []
+    if unclosed:
+        issues.append(f"Unclosed loop(s): {unclosed}")
+    if orphans:
+        issues.append(f"Orphan loop close(s): {orphans}")
+    if early:
+        issues.append(f"Macro closed after {first_macro_close} of {total} spoken words (minimum 70%)")
+    return {
+        "passed": not issues,
+        "spoken_words": total,
+        "loops_opened": opened,
+        "loops_closed": closed,
+        "unclosed_loops": unclosed,
+        "orphan_closes": orphans,
+        "early_macro_close": early,
+        "issues": issues,
+    }
+
+
+def validate_closed_loops(script_text: str) -> dict[str, Any]:
+    _, events, total = _read_narration(sanitize_dashes(script_text))
+    return _loop_report(events, total)
+
+
 def validate_script_beats(script_text: str, wpm: int = 155, no_soft_sell: bool = False) -> dict[str, Any]:
     text = sanitize_dashes(script_text)
     upper = text.upper()
+    spoken_lines, events, total_words = _read_narration(text)
+    loops = _loop_report(events, total_words)
     missing_beats = [b for b in REQUIRED_BEAT_TAGS if b not in upper]
+    if "[OPEN LOOP" in missing_beats and "macro" in loops["loops_opened"]:
+        missing_beats.remove("[OPEN LOOP")
     has_on_screen = "[ON SCREEN:" in upper
     has_proof = "[PROOF:" in upper
 
-    spoken_lines = []
     long_lines = []
     raw_view_hits = []
     soft_sell_hits = []
 
-    for idx, line in enumerate(text.splitlines(), start=1):
-        s = line.strip()
-        if not s or s.startswith("#") or s.startswith("[") or s.startswith("---") or s.startswith("- **"):
-            continue
-        words = re.findall(r"[a-zA-Z0-9'-]+", s)
-        if not words:
-            continue
-        spoken_lines.append(words)
-        if len(words) > 15:
-            long_lines.append({"line": idx, "words": len(words), "text": s[:80]})
+    for idx, s, word_count in spoken_lines:
+        if word_count > 15:
+            long_lines.append({"line": idx, "words": word_count, "text": s[:80]})
         if RAW_VIEWS_SPOKEN_PAT.search(s):
             raw_view_hits.append({"line": idx, "text": s[:80]})
         if no_soft_sell and SOFT_SELL_PAT.search(s):
             soft_sell_hits.append({"line": idx, "text": s[:80]})
 
-    total_words = sum(len(w) for w in spoken_lines)
     est_minutes = round(total_words / max(wpm, 100), 2)
 
-    issues = []
+    issues = list(loops["issues"])
     if missing_beats:
         issues.append(f"Missing 9-beat tags: {missing_beats}")
     if not has_on_screen:
@@ -74,15 +152,15 @@ def validate_script_beats(script_text: str, wpm: int = 155, no_soft_sell: bool =
         issues.append(f"Spoken soft-sell detected on line(s): {[h['line'] for h in soft_sell_hits]}")
 
     return {
-        "passed": len(issues) == 0,
-        "spoken_words": total_words,
+        **loops,
+        "passed": not issues,
+        "issues": issues,
         "estimated_runtime_min": est_minutes,
         "wpm": wpm,
         "missing_beats": missing_beats,
         "long_spoken_lines_over_15w": long_lines,
         "raw_view_hits": raw_view_hits,
         "soft_sell_hits": soft_sell_hits,
-        "issues": issues,
     }
 
 
@@ -208,8 +286,8 @@ def build_description_with_sumber(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Stage 2 & 4: Script Beats, Chapters, Dead-Air & SUMBER Packager")
-    parser.add_argument("--mode", choices=["beats", "chapters", "deadair", "description"], required=True)
+    parser = argparse.ArgumentParser(description="Stage 2 & 4: Script Beats, Loops, Chapters, Dead-Air & SUMBER Packager")
+    parser.add_argument("--mode", choices=["beats", "loops", "chapters", "deadair", "description"], required=True)
     parser.add_argument("file", nargs="?", help="Input script, chapters, or SRT file")
     parser.add_argument("--wpm", type=int, default=155)
     parser.add_argument("--no-soft-sell", action="store_true")
@@ -221,6 +299,8 @@ def main() -> None:
     content = Path(args.file).read_text(encoding="utf-8") if args.file else ""
     if args.mode == "beats":
         res = validate_script_beats(content, wpm=args.wpm, no_soft_sell=args.no_soft_sell)
+    elif args.mode == "loops":
+        res = validate_closed_loops(content)
     elif args.mode == "chapters":
         res = validate_chapters(content)
     elif args.mode == "deadair":
@@ -229,6 +309,10 @@ def main() -> None:
         res = build_description_with_sumber(args.summary or "Ringkasan video.", content, args.source)
 
     print(json.dumps(res, indent=2, ensure_ascii=False))
+    # Existing modes use JSON for legacy validation failures. Named scripts also
+    # signal a failed beat or loop gate to shell callers via their exit status.
+    if args.mode in {"beats", "loops"} and (res["loops_opened"] or res["loops_closed"]) and not res["passed"]:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
